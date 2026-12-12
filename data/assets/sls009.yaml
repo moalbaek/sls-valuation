@@ -1,0 +1,50 @@
+# SLS009 / tambiciclib (formerly GFH009), SELLAS Life Sciences
+# A selective CDK9 inhibitor, licensed from GenFleet Therapeutics.
+#
+# STUB. The structure is complete and the engine will run it, but the numbers below are
+# placeholders marked TODO. Replace them before using any output.
+
+name: SLS009 (tambiciclib)
+
+schedule:
+  kind: continuous
+  name: SLS009
+  # TODO: the phase 2 dose that read out best was 30 mg twice weekly.
+  # 8.67 administrations per month = twice weekly.
+  per_month: 8.67
+  # TODO: no price exists. CDK9 inhibitors have no approved comparator, so the nearest
+  # anchors are oral targeted agents in AML (venetoclax, ivosidenib) at roughly
+  # $15-20k/month. 20000/8.67 = ~2300 per administration.
+  price_per_dose: 2300
+  horizon_years: 5
+  note: "TODO placeholder. 30 mg BIW per the phase 2; pricing has no real anchor yet."
+
+gate:
+  kind: prevalence
+  marker: ASXL1 mutation
+  # SELLAS puts AML ASXL1 mutation frequency at 20%.
+  # Independently supported in direction: Haematologica 2023 (PMID 37916386) found ASXL1
+  # mutation associated with alvocidib sensitivity in 45 high-risk MDS patients,
+  # p=0.0100 for alvocidib alone and p=0.0037 with azacitidine.
+  # CAVEAT: the proposed CDK9/cyclin-T1 mechanism did not replicate transcriptionally in
+  # 671 primary AML samples (CDK9 p=0.87, CCNT1 p=0.58, PMAIP1 p=0.56).
+  prevalence:
+    AML: 0.20
+    MDS: 0.20        # TODO: ASXL1 is more common in MDS/CMML than AML; verify
+    ALL: 0.02        # TODO: placeholder
+
+intolerance_share: 0.15   # TODO: SLS009 is a cytotoxic-adjacent oral; this may be wrong
+
+notes: >
+  SLS009 is a fundamentally different commercial shape from GPS. It treats ACTIVE disease
+  rather than maintaining remission, so the duration model is time-to-progression, not
+  relapse-free survival, and the relevant populations are relapsed/refractory and
+  frontline-combination AML rather than low-disease-burden settings.
+  Do not reuse the GPS indication file. Build data/indications/sls009.yaml separately.
+
+phase2_reported:
+  monocytic_aml: {orr: 0.54, median_os_months: 5.8}
+  tp53_mutated_aml: {orr: 0.57, median_os_months: 8.8}
+  combo_30mg_biw: {orr: 0.40, median_os_months: 8.8}
+  combo_30mg_biw_asxl1: {orr: 0.50}
+  historical_comparator_months: 2.5   # unreferenced in the SELLAS deck

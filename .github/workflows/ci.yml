@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# One run per PR commit (pull_request) and per main commit (push); a newer push
+# to the same ref cancels the superseded run instead of stacking a duplicate.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: parity tests (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt pytest
+      - name: Run parity tests
+        run: pytest tests/ -q
+
+  build:
+    name: build TAM + explorer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Build the TAM tables
+        run: python scripts/build_tam.py --asset gps
+      - name: Rebuild the explorer and fail if it drifted from the committed copy
+        run: |
+          cp tam_explorer.html /tmp/committed_explorer.html
+          python scripts/build_explorer.py
+          diff -q /tmp/committed_explorer.html tam_explorer.html || {
+            echo "::error::tam_explorer.html is stale. Run scripts/build_explorer.py and commit the result."
+            exit 1
+          }
+      - name: Upload the generated TAM tables
+        uses: actions/upload-artifact@v4
+        with:
+          name: gps_tam
+          path: |
+            outputs/gps_tam.csv
+            outputs/gps_tam.md
+            outputs/gps_bundle.json
+          if-no-files-found: error

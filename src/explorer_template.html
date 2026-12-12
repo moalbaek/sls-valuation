@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLS TAM Explorer</title>
+<script>try{var t=null;try{t=localStorage.getItem("slsval-theme");}catch(e){}if(t!=="light"&&t!=="dark"){try{t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}catch(e){t="light";}}document.documentElement.dataset.theme=t;}catch(e){}</script>
+<style>
+  :root[data-theme="light"]{
+    --bg:#fbfaf8; --panel:#ffffff; --ink:#1a1d21; --muted:#5f6670; --line:#e2e0db;
+    --accent:#1f5c8b; --open:#2f7d4f; --partly:#9a7a16; --occupied:#a35a1c; --crowded:#9c3a33;
+    --grid:#efede8;
+  }
+  :root[data-theme="dark"]{
+    --bg:#15181c; --panel:#1d2126; --ink:#e8e9ea; --muted:#99a1ab; --line:#2e343c;
+    --accent:#6fb3e0; --open:#5bbd83; --partly:#d4b254; --occupied:#d99055; --crowded:#e0736a;
+    --grid:#252b31; color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px))}
+  h1{font-size:1.5rem;margin:0 0 2px;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:.88rem;margin:0 0 22px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:18px}
+  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:16px 22px}
+  label{display:block;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:5px}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .val{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+  .hint{font-size:.76rem;color:var(--muted);margin-top:4px;min-height:1.1em}
+  .toggles{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+  .toggles label{display:flex;align-items:center;gap:7px;text-transform:none;letter-spacing:0;font-size:.85rem;color:var(--ink);margin:0;cursor:pointer}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:18px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 15px}
+  .kpi .k{font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .kpi .v{font-size:1.45rem;font-weight:650;font-variant-numeric:tabular-nums;margin-top:3px}
+  .kpi .d{font-size:.75rem;color:var(--muted);margin-top:2px}
+  .tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+  table{border-collapse:collapse;width:100%;min-width:860px;font-size:.86rem}
+  th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--grid);white-space:nowrap}
+  th{font-size:.73rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);
+     cursor:pointer;user-select:none;position:sticky;top:0;background:var(--panel)}
+  th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+  tbody tr:hover{background:var(--grid)}
+  tbody tr:last-child td{border-bottom:none}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:.73rem;font-weight:600;border:1px solid currentColor}
+  .open{color:var(--open)} .partly{color:var(--partly)} .occupied{color:var(--occupied)} .crowded{color:var(--crowded)}
+  .bars{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+  .bar{display:grid;grid-template-columns:190px 1fr 76px;gap:10px;align-items:center;font-size:.82rem}
+  .bar .track{background:var(--grid);border-radius:4px;height:18px;overflow:hidden}
+  .bar .fill{height:100%;border-radius:4px}
+  .bar .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+  details{margin-top:9px}
+  summary{cursor:pointer;color:var(--accent);font-size:.85rem}
+  .note{font-size:.84rem;color:var(--muted);line-height:1.55;margin:9px 0 0}
+  .caveat{border-left:3px solid var(--occupied);padding-left:13px}
+  .themebtn{position:absolute;top:26px;right:max(16px,env(safe-area-inset-right,0px));
+    background:var(--panel);border:1px solid var(--line);color:var(--muted);
+    border-radius:7px;padding:5px 11px;cursor:pointer;font-size:.8rem}
+  @media(max-width:620px){ .bar{grid-template-columns:120px 1fr 64px} }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script id="slsval-data" type="application/json">/*__SLSVAL_DATA__*/</script>
+<script>
+(function () {
+  "use strict";
+  var DATA = JSON.parse(document.getElementById("slsval-data").textContent);
+  var e = React.createElement;
+  var useState = React.useState, useMemo = React.useMemo;
+
+  // ---- model, mirroring src/slsval/ exactly -------------------------------
+  function survivalAt(s, t) {
+    if (s.kind === "exponential") return Math.exp(-Math.LN2 / s.median * t);
+    return s.cured + (1 - s.cured) * Math.exp(-Math.LN2 / s.median * t);
+  }
+  function expectedDoses(doseMonths, s, capYears) {
+    var horizon = capYears == null ? Infinity : capYears * 12, n = 0;
+    for (var i = 0; i < doseMonths.length; i++) {
+      var t = doseMonths[i];
+      if (t > horizon) break;
+      n += survivalAt(s, t);
+    }
+    return n;
+  }
+  function gateShare(rate, key) {
+    var want = Math.round(rate * 100), tbl = DATA.gateLookup;
+    if (tbl[want] && tbl[want][key] != null) return tbl[want][key];
+    var keys = Object.keys(tbl).map(Number).sort(function (a, b) { return a - b; });
+    var near = keys.reduce(function (p, c) {
+      return Math.abs(c - want) < Math.abs(p - want) ? c : p; }, keys[0]);
+    return (tbl[near] && tbl[near][key] != null) ? tbl[near][key] : 0;
+  }
+  function compute(cfg) {
+    var perDose = cfg.yearOnePrice / DATA.dosesYearOne;
+    var lines = DATA.indications.map(function (i) {
+      var cap = cfg.ignoreCaps ? null : i.cap;
+      var doses = expectedDoses(DATA.doseMonths, i.survival, cap);
+      var rev = doses * perDose;
+      var inSetting = (i.incidence.US + i.incidence.EU5) * i.share;
+      var gate = gateShare(cfg.responderRate, i.key);
+      var addressable = inSetting * gate;
+      var tam = addressable * rev;
+      var afterEscape = tam * (1 - (cfg.applyEscape ? i.escape : 0));
+      var isOpen = i.competition === "open";
+      return Object.assign({}, i, {
+        doses: doses, revenuePerPatient: rev, inSetting: inSetting, gate: gate,
+        addressable: addressable, tam: tam, afterEscape: afterEscape,
+        uncontested: isOpen ? afterEscape : afterEscape * cfg.intolerance
+      });
+    });
+    var sum = function (f) { return lines.reduce(function (a, l) { return a + f(l); }, 0); };
+    return { lines: lines, perDose: perDose, totals: {
+      inSetting: sum(function (l) { return l.inSetting; }),
+      addressable: sum(function (l) { return l.addressable; }),
+      tam: sum(function (l) { return l.tam; }),
+      afterEscape: sum(function (l) { return l.afterEscape; }),
+      uncontested: sum(function (l) { return l.uncontested; }),
+      openOnly: lines.filter(function (l) { return l.competition === "open"; })
+                     .reduce(function (a, l) { return a + l.afterEscape; }, 0)
+    } };
+  }
+
+  // ---- formatting ---------------------------------------------------------
+  var n0 = function (x) { return Math.round(x).toLocaleString("en-US"); };
+  var musd = function (x) { return "$" + n0(x / 1e6) + "M"; };
+  var busd = function (x) { return "$" + (x / 1e9).toFixed(2) + "B"; };
+  var pct = function (x) { return (x * 100).toFixed(1) + "%"; };
+
+  function Slider(p) {
+    return e("div", null,
+      e("label", null, p.label, " ", e("span", { className: "val" }, p.display)),
+      e("input", { type: "range", min: p.min, max: p.max, step: p.step, value: p.value,
+        onChange: function (ev) { p.onChange(parseFloat(ev.target.value)); } }),
+      e("div", { className: "hint" }, p.hint || ""));
+  }
+
+  function Kpi(p) {
+    return e("div", { className: "kpi" },
+      e("div", { className: "k" }, p.k),
+      e("div", { className: "v" }, p.v),
+      e("div", { className: "d" }, p.d || ""));
+  }
+
+  var COLS = [
+    { id: "label", t: "Indication" },
+    { id: "inSetting", t: "In setting", num: 1, f: n0 },
+    { id: "gate", t: "Gate", num: 1, f: pct },
+    { id: "addressable", t: "Addressable", num: 1, f: n0 },
+    { id: "revenuePerPatient", t: "$/patient", num: 1, f: function (x) { return "$" + n0(x); } },
+    { id: "tam", t: "TAM", num: 1, f: musd },
+    { id: "afterEscape", t: "After escape", num: 1, f: musd },
+    { id: "uncontested", t: "Uncontested", num: 1, f: musd },
+    { id: "competition", t: "Competition" },
+    { id: "confidence", t: "Confidence" }
+  ];
+
+  function App() {
+    var rr = useState(DATA.responderRateDefault), responderRate = rr[0], setRR = rr[1];
+    var pr = useState(DATA.yearOnePriceDefault), price = pr[0], setPrice = pr[1];
+    var it = useState(DATA.intoleranceDefault), intol = it[0], setIntol = it[1];
+    var ic = useState(false), ignoreCaps = ic[0], setIgnoreCaps = ic[1];
+    var ae = useState(true), applyEscape = ae[0], setApplyEscape = ae[1];
+    var so = useState("afterEscape"), sortBy = so[0], setSortBy = so[1];
+    var th = useState(document.documentElement.dataset.theme), theme = th[0], setTheme = th[1];
+
+    var res = useMemo(function () {
+      return compute({ responderRate: responderRate, yearOnePrice: price,
+        intolerance: intol, ignoreCaps: ignoreCaps, applyEscape: applyEscape });
+    }, [responderRate, price, intol, ignoreCaps, applyEscape]);
+
+    var rows = res.lines.slice().sort(function (a, b) {
+      var x = a[sortBy], y = b[sortBy];
+      return (typeof x === "string") ? x.localeCompare(y) : y - x;
+    });
+    var maxTam = Math.max.apply(null, res.lines.map(function (l) { return l.afterEscape; }));
+    var gateLog2 = (DATA.gateLookup[Math.round(responderRate * 100)] || {}).gate_log2;
+
+    function toggleTheme() {
+      var next = theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem("slsval-theme", next); } catch (err) {}
+      setTheme(next);
+    }
+
+    return e("div", { className: "wrap" },
+      e("button", { className: "themebtn", onClick: toggleTheme },
+        theme === "dark" ? "Light" : "Dark"),
+      e("h1", null, DATA.asset + " — addressable market"),
+      e("p", { className: "sub" },
+        "US + EU5. Gross TAM at 100% share, not a forecast and not an rNPV. " +
+        "Every figure recomputes from the controls below."),
+
+      e("div", { className: "panel" },
+        e("div", { className: "controls" },
+          e(Slider, { label: "REGAL responder rate", value: responderRate,
+            min: 0.5, max: 0.95, step: 0.01, onChange: setRR,
+            display: pct(responderRate),
+            hint: gateLog2 != null
+              ? "Gate = " + Math.round(100 - responderRate * 100) + "th percentile of AML (log2 " + gateLog2.toFixed(2) + ")"
+              : "" }),
+          e(Slider, { label: "Year-one price", value: price,
+            min: 50000, max: 400000, step: 5000, onChange: setPrice,
+            display: "$" + n0(price),
+            hint: "$" + n0(res.perDose) + " per dose over " + DATA.dosesYearOne + " year-one doses" }),
+          e(Slider, { label: "Cannot tolerate incumbent", value: intol,
+            min: 0, max: 0.5, step: 0.01, onChange: setIntol,
+            display: pct(intol),
+            hint: "Applied to occupied and crowded settings only" })),
+        e("div", { className: "toggles" },
+          e("label", null,
+            e("input", { type: "checkbox", checked: ignoreCaps,
+              onChange: function (ev) { setIgnoreCaps(ev.target.checked); } }),
+            "Dose until relapse everywhere (remove protocol caps)"),
+          e("label", null,
+            e("input", { type: "checkbox", checked: applyEscape,
+              onChange: function (ev) { setApplyEscape(ev.target.checked); } }),
+            "Apply antigen-escape discount"))),
+
+      e("div", { className: "kpis" },
+        e(Kpi, { k: "Headline TAM", v: busd(res.totals.tam), d: "100% share" }),
+        e(Kpi, { k: "After escape", v: busd(res.totals.afterEscape), d: "antigen presentation loss" }),
+        e(Kpi, { k: "Uncontested", v: busd(res.totals.uncontested), d: "no incumbent to displace" }),
+        e(Kpi, { k: "Open settings", v: busd(res.totals.openOnly), d: "indications with nothing approved" }),
+        e(Kpi, { k: "Addressable", v: n0(res.totals.addressable), d: "patients/yr after gate" })),
+
+      e("div", { className: "panel" },
+        e("div", { style: { fontSize: ".78rem", textTransform: "uppercase",
+          letterSpacing: ".04em", color: "var(--muted)", marginBottom: "9px" } },
+          "TAM after escape discount, by indication"),
+        e("div", { className: "bars" }, rows.map(function (l) {
+          return e("div", { className: "bar", key: l.label },
+            e("div", { title: l.setting }, l.label),
+            e("div", { className: "track" },
+              e("div", { className: "fill", style: {
+                width: (100 * l.afterEscape / maxTam) + "%",
+                background: "var(--" + (l.competition === "partly occupied" ? "partly" : l.competition) + ")"
+              } })),
+            e("div", { className: "n" }, musd(l.afterEscape)));
+        }))),
+
+      e("div", { className: "tablewrap" },
+        e("table", null,
+          e("thead", null, e("tr", null, COLS.map(function (c) {
+            return e("th", { key: c.id, className: c.num ? "num" : "",
+              onClick: function () { setSortBy(c.id); },
+              title: "Sort by " + c.t },
+              c.t, sortBy === c.id ? " ▾" : "");
+          }))),
+          e("tbody", null, rows.map(function (l) {
+            return e("tr", { key: l.label },
+              COLS.map(function (c) {
+                if (c.id === "competition") {
+                  var cls = l.competition === "partly occupied" ? "partly" : l.competition;
+                  return e("td", { key: c.id },
+                    e("span", { className: "pill " + cls }, l.competition));
+                }
+                if (c.id === "label") return e("td", { key: c.id, title: l.setting }, l.label);
+                var v = l[c.id];
+                return e("td", { key: c.id, className: c.num ? "num" : "" },
+                  c.f ? c.f(v) : v);
+              }));
+          })))),
+
+      e("div", { className: "panel", style: { marginTop: "18px" } },
+        e("div", { style: { fontSize: ".78rem", textTransform: "uppercase",
+          letterSpacing: ".04em", color: "var(--muted)", marginBottom: "6px" } }, "Per-indication notes"),
+        rows.map(function (l) {
+          return e("details", { key: l.label },
+            e("summary", null, l.label, " — ", l.confidence, " confidence"),
+            e("p", { className: "note" },
+              e("strong", null, "Setting: "), l.setting, e("br"),
+              e("strong", null, "Standard of care: "), l.soc || "none", e("br"),
+              e("strong", null, "Benchmark: "), l.benchmark || "none", e("br"),
+              e("strong", null, "Duration: "),
+              l.survival.kind === "cure"
+                ? (100 * l.survival.cured).toFixed(0) + "% cured, relapsers median " + l.survival.median.toFixed(1) + " mo"
+                : "median " + l.survival.median + " mo",
+              ", cap ", l.cap == null ? "none" : l.cap + " yr",
+              " → ", l.doses.toFixed(1), " expected doses", e("br"),
+              l.notes ? e("span", null, e("strong", null, "Notes: "), l.notes) : null));
+        })),
+
+      e("div", { className: "panel caveat" },
+        e("p", { className: "note", style: { margin: 0 } },
+          e("strong", null, "What this is not. "),
+          "A gross TAM at full market share with no probability of success, no time " +
+          "discounting, no launch timing and no competitive share assumptions. Several " +
+          "funnel fractions are estimates rather than registry data. The responder rate " +
+          "has never been published by REGAL and is an assumption. Read the confidence " +
+          "column and the per-indication notes before quoting any number.")));
+  }
+
+  ReactDOM.createRoot(document.getElementById("root")).render(e(App));
+})();
+</script>
+</body>
+</html>

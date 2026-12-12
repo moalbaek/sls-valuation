@@ -1,0 +1,62 @@
+# Galinpepimut-S (GPS), SELLAS Life Sciences
+# A multivalent heteroclitic WT1 peptide vaccine.
+
+name: Galinpepimut-S
+
+schedule:
+  kind: gps
+  # Year-one cost anchor. Divided by the 14 year-one doses to get price per dose.
+  # $150-200k is in line with current immuno-oncology maintenance pricing.
+  year_one_price: 175000
+  horizon_years: 10
+
+gate:
+  kind: percentile
+  lookup: wt1_gate_lookup.csv
+  reference: AML
+  # REGAL did not select on WT1. If a fraction R of enrolled patients benefit, the
+  # working WT1 level is the (100-R)th percentile of the AML distribution.
+  # REGAL has not published a responder or immune-response rate, so this is an
+  # assumption. The phase 2 AML trial's 9/14 (64%) immune response is the nearest anchor.
+  responder_rate: 0.80
+
+# Share of an occupied setting that cannot tolerate the incumbent and is therefore
+# uncontested rather than competitive. GPS toxicity is grade 1/2 injection-site
+# reactions; the incumbents it would displace are myelosuppressive or otherwise hard
+# to take. This figure is an estimate, not a sourced discontinuation rate, and is the
+# weakest assumption in the model.
+intolerance_share: 0.15
+
+peptides:
+  # Verified against UniProt P19544 (canonical WT1, 449 aa) and cross-checked to IEDB
+  # records whose cited references are the GPS trial papers.
+  - name: WT1-A1
+    sequence: YMFPNAPYL
+    wt1_span: [126, 134]
+    kind: heteroclitic
+    substitution: R126Y
+    mhc_class: I
+    iedb: 158523
+  - name: WT1-122A1 long
+    sequence: SGQAYMFPNAPYLPSCLES
+    wt1_span: [122, 140]
+    kind: heteroclitic
+    substitution: R126Y
+    mhc_class: I+II
+    iedb: 868809
+  - name: WT1-331 long
+    sequence: PGCNKRYFKLSHLQMHSRKHTG
+    wt1_span: [328, 349]
+    kind: native
+    mhc_class: II
+    iedb: 2187755
+  - name: WT1-427 long
+    sequence: RSDELVRHHNMHQRNMTKL
+    wt1_span: [427, 445]
+    kind: native
+    mhc_class: II
+    iedb: 2187797
+
+references:
+  regal: NCT04229979
+  regal_result: "OS HR 0.59, 24.0 vs 14.7 months, p=0.035, n=126, readout 18 Nov 2026"

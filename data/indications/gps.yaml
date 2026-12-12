@@ -1,0 +1,210 @@
+# GPS indications. Geography is US + EU5 throughout.
+#
+# `key` must match a column in data/reference/wt1_gate_lookup.csv.
+# `survival` + `cap_years` set how long a patient stays on therapy.
+# `escape_discount` is loss of antigen presentation, which for a vaccine is close to a
+# kill switch. Pan-cancer genetic immune escape runs 24-26% (Nat Genet 2023, n=6,319).
+
+indications:
+  - key: AML
+    label: AML, 2nd+ remission
+    setting: CR2 maintenance (the REGAL setting)
+    incidence: {US: 21000, EU5: 16000}
+    share_reaching_setting: 0.135   # Kurosawa 2010 via SELLAS deck: CR2 is 12-15% of AML
+    survival: {kind: exponential, median_months: 12}
+    cap_years: 10                   # REGAL doses until relapse, no cap
+    competition: open
+    current_soc: None approved
+    benchmark: "GPS itself: OS HR 0.59, 24.0 vs 14.7 mo"
+    escape_discount: 0.10
+    confidence: medium
+    notes: >
+      REGAL enrolled transplant-INELIGIBLE patients only (inclusion criterion 6).
+      A label may be narrower than CR2 generally, which would shrink this line.
+      REGAL has not published LFS; phase 2 gave 16.9 mo DFS from CR1 and CR2 is worse.
+
+  - key: AML
+    label: AML, post-transplant
+    setting: Maintenance after allogeneic transplant
+    incidence: {US: 21000, EU5: 16000}
+    share_reaching_setting: 0.18
+    survival: {kind: exponential, landmark: {surviving_fraction: 0.55, at_months: 24}}
+    cap_years: 3
+    competition: open
+    current_soc: None approved; off-label azacitidine, sorafenib in FLT3-ITD
+    benchmark: No registrational benchmark
+    escape_discount: 0.25
+    confidence: medium
+    notes: >
+      2-year LFS after allo-HSCT is about 55% (67% with prophylactic DLI, n=83,
+      Haematologica 2025; 38% and 71% across two RIC arms, Cancer Med 2016).
+      Capped at 3 years because roughly half are cured and would otherwise be dosed
+      indefinitely. HLA class II downregulation occurs in 30-50% of post-transplant AML
+      relapses, which hits GPS specifically since its responders are mostly CD4.
+
+  - key: AML
+    label: AML, 1st remission
+    setting: CR1 maintenance, non-transplant
+    incidence: {US: 21000, EU5: 16000}
+    share_reaching_setting: 0.30
+    survival: {kind: exponential, median_months: 10}
+    cap_years: 10
+    competition: occupied
+    current_soc: Oral azacitidine (Onureg)
+    benchmark: "OS HR 0.69, 24.7 vs 14.8 mo; RFS 10.2 vs 4.8 mo (QUAZAR AML-001)"
+    escape_discount: 0.10
+    confidence: high
+    notes: QUAZAR median treatment duration was 12 cycles.
+
+  - key: Ovarian serous
+    label: Ovarian, serous
+    setting: Maintenance after 1L platinum CR/PR
+    incidence: {US: 20000, EU5: 28000}
+    share_reaching_setting: 0.56   # ~75% advanced x ~75% achieving CR/PR
+    survival: {kind: exponential, median_months: 14}
+    cap_years: 3                   # PARP inhibitor class precedent; PRIMA used 3 years
+    competition: crowded
+    current_soc: PARP inhibitors, with or without bevacizumab
+    benchmark: "Olaparib PFS HR 0.30 (BRCAm); niraparib PFS HR 0.62"
+    escape_discount: 0.25
+    confidence: medium
+    notes: >
+      Tumour:normal WT1 differential is only 3.1x on one pipeline, and selection does not
+      help because 98% of ovarian tumours already clear the gate. Normal ovary is
+      WT1-high. Surgery removes the ovaries and tubes in this setting, which neutralises
+      the toxicity reading, but WT1 remains a lineage rather than tumour-specific antigen.
+
+  - key: Mesothelioma
+    label: Mesothelioma, pleural
+    setting: After macroscopic complete resection
+    incidence: {US: 3000, EU5: 5000}
+    share_reaching_setting: 0.13   # ~15% reach surgery x 85% achieving MCR
+    survival: {kind: exponential, median_months: 10}
+    cap_years: 10
+    competition: open
+    current_soc: None approved
+    benchmark: "GPS phase 2: PFS 10.1 vs 7.4 mo, OS 22.8 vs 18.3 mo, underpowered"
+    escape_discount: 0.25
+    confidence: medium
+    notes: The 15% surgical rate is the weak link. No GTEx comparator for mesothelium.
+
+  - key: MDS
+    label: MDS, post-transplant
+    setting: Maintenance after allogeneic transplant
+    incidence: {US: 16000, EU5: 20000}
+    share_reaching_setting: 0.12
+    survival: {kind: exponential, landmark: {surviving_fraction: 0.55, at_months: 24}}
+    cap_years: 3
+    competition: open
+    current_soc: None approved
+    benchmark: No registrational benchmark
+    escape_discount: 0.25
+    confidence: low
+    notes: >
+      NOT RESOLVED. MDS post-transplant relapse incidence is reported from 5% to 80%
+      depending on cytogenetics and mutations, so no central estimate is meaningful.
+      Held equal to AML post-transplant. WT1 overexpression prevalence in MDS is 66.70%
+      vs 66.31% in AML by the same meta-analysis, which is why the gate bridges off AML.
+      Lowest-confidence row in the model.
+
+  - key: ALL
+    label: ALL, post-transplant / MRD+
+    setting: Maintenance after transplant or at MRD positivity
+    incidence: {US: 6000, EU5: 5000}
+    share_reaching_setting: 0.15
+    survival:
+      kind: cure_fraction
+      incidence: {ever_relapse: 0.41, relapsed_by: 0.324, by_months: 12}
+    cap_years: 3
+    competition: open
+    current_soc: Blinatumomab at MRD+; no vaccine maintenance
+    benchmark: Blinatumomab MRD response ~78%, not an OS HR
+    escape_discount: 0.25
+    confidence: medium
+    notes: >
+      From a 180-patient series: relapse incidence 32.4% at 1 yr, 40.0% at 5 yr, 41% at
+      10 yr, plateauing after 5. MECHANISTIC CONCERN: 79% of relapses occur within 12
+      months, far more front-loaded than AML. A vaccine needs months to work, so most of
+      the relapse risk has passed before GPS could plausibly act.
+
+  - key: Uterine carcinosarcoma
+    label: Uterine carcinosarcoma
+    setting: Adjuvant after surgery, stage I-II
+    incidence: {US: 2300, EU5: 2200}
+    share_reaching_setting: 0.50
+    survival: {kind: exponential, median_months: 15}
+    cap_years: 2
+    competition: open
+    current_soc: Carboplatin/paclitaxel; no maintenance
+    benchmark: No maintenance benchmark
+    escape_discount: 0.25
+    confidence: low
+    notes: Tumour:normal differential is 0.04x. Tumour expresses LESS WT1 than normal.
+
+  - key: Endometrial
+    label: Endometrial, high risk
+    setting: Adjuvant after surgery
+    incidence: {US: 67000, EU5: 70000}
+    share_reaching_setting: 0.20
+    survival: {kind: exponential, median_months: 36}
+    cap_years: 2
+    competition: partly occupied
+    current_soc: Chemo/radiotherapy; checkpoint inhibitors in advanced dMMR
+    benchmark: Varies by subtype
+    escape_discount: 0.25
+    confidence: medium
+    notes: >
+      Tumour:normal differential is 0.03x at median and 0.28x even in the selected
+      subset. The tumour expresses LESS WT1 than normal endometrium. Clears the absolute
+      gate while failing the differential test; read both before believing this line.
+
+  - key: Soft tissue sarcoma
+    label: Soft tissue sarcoma
+    setting: Adjuvant after resection
+    incidence: {US: 13500, EU5: 19000}
+    share_reaching_setting: 0.60
+    survival: {kind: exponential, median_months: 24}
+    cap_years: 2
+    competition: open
+    current_soc: Anthracycline chemo, marginal benefit
+    benchmark: No strong adjuvant standard
+    escape_discount: 0.25
+    confidence: low
+    notes: >
+      Differential is 14.4x at median and 429x in the selected subset. An earlier
+      estimate of 1.1x was an artifact of mismatched expression pipelines.
+
+  - key: Breast
+    label: Breast, high risk
+    setting: Adjuvant after surgery, high relapse risk
+    incidence: {US: 310000, EU5: 340000}
+    share_reaching_setting: 0.25
+    survival: {kind: exponential, median_months: 36}
+    cap_years: 2                   # monarchE dosed abemaciclib for 2 years
+    competition: crowded
+    current_soc: CDK4/6 inhibitors in high-risk HR+; pembrolizumab in TNBC; olaparib in gBRCA; T-DM1 for residual HER2+
+    benchmark: "Abemaciclib iDFS HR ~0.68; varies sharply by subtype"
+    escape_discount: 0.25
+    confidence: medium
+    notes: >
+      Best antigen biology outside AML: normal breast WT1 is ~0 and the selected-subset
+      differential is 464x. Only 9.8% of tumours clear the gate at a 50% responder rate,
+      but the denominator is enormous. HPA flags WT1 as a potential unfavourable
+      prognostic marker in breast invasive carcinoma, the only cancer where it is
+      prognostic, so the biomarker also selects higher-risk patients.
+
+  - key: Kidney clear cell
+    label: Renal cell, clear cell
+    setting: Adjuvant after nephrectomy, high risk
+    incidence: {US: 58000, EU5: 45000}
+    share_reaching_setting: 0.17
+    survival: {kind: exponential, median_months: 36}
+    cap_years: 1                   # KEYNOTE-564 dosed 17 cycles, about one year
+    competition: occupied
+    current_soc: Adjuvant pembrolizumab
+    benchmark: "OS HR 0.62 (0.44-0.87), DFS HR 0.72 (KEYNOTE-564, n=994)"
+    escape_discount: 0.50          # renal shows the highest escape rates; KICH 74%
+    confidence: medium
+    notes: >
+      Differential is 0.05x at median, 0.84x selected. Longest DFS in the set and nearly
+      the lowest revenue per patient, because the one-year cap binds.

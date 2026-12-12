@@ -1,0 +1,83 @@
+"""Turn a Portfolio into something you can read or diff."""
+from __future__ import annotations
+
+import csv
+from pathlib import Path
+
+from .model import Competition, Portfolio
+
+
+def to_csv(portfolio: Portfolio, path: Path) -> Path:
+    rows = [l.as_row() for l in portfolio.lines]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    return path
+
+
+def _musd(x: float) -> str:
+    return f"{x:,.0f}"
+
+
+def to_markdown(portfolio: Portfolio, path: Path | None = None) -> str:
+    sc = portfolio.scenario
+    lines = sorted(portfolio.lines, key=lambda l: -l.tam_after_escape)
+    t = portfolio.totals()
+
+    out = [
+        f"# {sc.asset} — addressable market",
+        "",
+        f"- Biomarker gate: {sc.gate.describe()}",
+        f"- Price per dose: ${sc.schedule.price_per_dose:,.0f} "
+        f"({sc.schedule.doses_in_year(1)} doses in year 1, "
+        f"{sc.schedule.doses_in_year(2)} in year 2, {sc.schedule.doses_in_year(3)} in year 3)",
+        f"- Intolerance carve-out in occupied settings: {sc.intolerance_share:.0%}",
+        f"- Antigen-escape discount applied: {sc.apply_escape_discount}",
+        f"- Treatment caps ignored: {sc.ignore_caps}",
+        "",
+        "| Indication | Setting | In setting | Gate | Addressable | $/patient | TAM $M | After escape | Uncontested | Competition |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---|",
+    ]
+    for l in lines:
+        i = l.indication
+        out.append(
+            f"| {i.label} | {i.setting} | {l.patients_in_setting:,.0f} | "
+            f"{l.gate_share:.1%} | {l.addressable:,.0f} | "
+            f"${l.revenue_per_patient:,.0f} | {_musd(l.tam/1e6)} | "
+            f"{_musd(l.tam_after_escape/1e6)} | {_musd(l.uncontested/1e6)} | "
+            f"{i.competition.value} |"
+        )
+    out += [
+        "",
+        "## Totals",
+        "",
+        f"- Patients in setting: {t['patients_in_setting']:,.0f}/yr",
+        f"- Addressable after gate: {t['addressable']:,.0f}/yr",
+        f"- Headline TAM: ${t['tam_musd']:,.0f}M",
+        f"- After antigen-escape discount: ${t['tam_after_escape_musd']:,.0f}M",
+        f"- Uncontested: ${t['uncontested_musd']:,.0f}M",
+        "",
+        "## Open settings only",
+        "",
+    ]
+    open_lines = [l for l in lines if l.indication.competition.is_open]
+    out.append(f"- {len(open_lines)} of {len(lines)} indications have no approved competitor")
+    out.append(f"- Their TAM after escape discount: "
+               f"${sum(l.tam_after_escape for l in open_lines)/1e6:,.0f}M")
+    out += [
+        "",
+        "## Caveats",
+        "",
+        "This is a gross TAM at 100% market share. It is not a forecast and not an rNPV:",
+        "no probability of success, no time discounting, no launch timing, no competitive",
+        "share. Several funnel fractions are estimates rather than registry data; see the",
+        "`confidence` column in the CSV and the `notes` field in the indication YAML.",
+        "",
+    ]
+    text = "\n".join(out)
+    if path is not None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return text
