@@ -7,7 +7,7 @@ from the committed CSVs in `data/reference/`.
 ```
 hla/        GPS peptide derivation, MHCflurry class I sweep, population coverage,
             native-vs-analog cross-reactivity check
-wt1/        Xena TOIL expression pulls, tumour:normal ratios, biomarker-selected subset
+wt1/        Xena TOIL expression pulls, tumor:normal ratios, biomarker-selected subset
             ratios, responder-rate to percentile gate lookup
 beataml/    ASXL1 / CDK9 mechanism test via cBioPortal
 duration*.py, revenue_grid.csv, per_indication_duration.csv

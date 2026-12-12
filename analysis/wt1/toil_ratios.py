@@ -1,4 +1,4 @@
-"""Rigorous tumour:normal WT1 differentials, both sides on the TOIL pipeline."""
+"""Rigorous tumor:normal WT1 differentials, both sides on the TOIL pipeline."""
 import json, numpy as np, pandas as pd
 
 d = json.load(open("toil_wt1_raw.json"))
@@ -25,13 +25,13 @@ for s, m in meta.items():
 df = pd.DataFrame(rows)
 
 DIS = "primary disease or tissue"
-TUMOUR_TYPES = {"Primary Tumor", "Primary Solid Tumor",
+TUMOR_TYPES = {"Primary Tumor", "Primary Solid Tumor",
                 "Primary Blood Derived Cancer - Peripheral Blood",
                 "Primary Blood Derived Cancer - Bone Marrow"}
-tum = df[(df.study == "TCGA") & (df.sample_type.isin(TUMOUR_TYPES))]
+tum = df[(df.study == "TCGA") & (df.sample_type.isin(TUMOR_TYPES))]
 gtex = df[df.study == "GTEX"]
 adjn = df[(df.study == "TCGA") & (df.sample_type == "Solid Tissue Normal")]
-print(f"TCGA primary tumours {len(tum):,} | TCGA adjacent normals {len(adjn):,} "
+print(f"TCGA primary tumors {len(tum):,} | TCGA adjacent normals {len(adjn):,} "
       f"| GTEx normals {len(gtex):,}")
 
 AML_MED = float(np.median(tum[tum[DIS].fillna("").str.contains("Acute Myeloid", case=False)].wt1))
@@ -72,9 +72,9 @@ r["pct_selected"] = 100 * r.n_sel / r.n_tum
 pd.set_option("display.width", 230)
 show = r[["indication", "n_tum", "tum", "n_gtex", "normal", "fold_median", "pct_selected",
           "selected", "fold_selected", "n_adj", "adj"]]
-show.columns = ["indication", "n tum", "tumour", "n norm", "normal", "fold MEDIAN",
+show.columns = ["indication", "n tum", "tumor", "n norm", "normal", "fold MEDIAN",
                 "% selected", "sel. median", "fold SELECTED", "n adj", "adj-norm"]
 print("All expression log2(norm_count+1); one pipeline both sides. Fold = linear.\n")
 print(show.to_string(index=False, float_format=lambda x: f"{x:,.2f}"))
-r.to_csv("toil_tumour_normal_ratios.csv", index=False)
-print("\nwrote toil_tumour_normal_ratios.csv")
+r.to_csv("toil_tumor_normal_ratios.csv", index=False)
+print("\nwrote toil_tumor_normal_ratios.csv")

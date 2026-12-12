@@ -34,14 +34,14 @@ sufficient for a self-antigen. Class II is not covered at all — MHCflurry is c
 
 **UCSC Xena TOIL** is the only expression source the model's ratios use.
 
-This matters more than anything else in this file. TOIL reprocesses TCGA tumours and GTEx
-normals through a single pipeline, so tumour and normal are on the same scale. Mixing TCGA
+This matters more than anything else in this file. TOIL reprocesses TCGA tumors and GTEx
+normals through a single pipeline, so tumor and normal are on the same scale. Mixing TCGA
 RSEM with Human Protein Atlas nTPM produces ratios that are arithmetically valid and
 biologically meaningless — see [CORRECTIONS.md](CORRECTIONS.md#1-rsem-vs-ntpm), where that
 error moved ovarian by a factor of 56.
 
 - `analysis/wt1/toil_wt1.py` — pull WT1 per sample
-- `analysis/wt1/toil_ratios.py` — tumour:normal and tumour:adjacent-normal fold changes
+- `analysis/wt1/toil_ratios.py` — tumor:normal and tumor:adjacent-normal fold changes
 - `analysis/wt1/selected_ratios.py` — the same for the biomarker-selected subset
 - `analysis/wt1/responder_gate.py` — maps a responder rate to a WT1 percentile threshold,
   producing `data/reference/wt1_gate_lookup.csv`
@@ -97,7 +97,7 @@ interesting number in the model and the easiest to check.
 `price_per_year` defaults to **$175,000**, the user's stated anchor for IO maintenance
 therapy pricing, not an observed SELLAS figure. `per_dose_from_year_one` derives $12,500
 per dose from $175k ÷ 14 year-one doses under the REGAL schedule, which is what lets
-duration modelling work at all. Everything downstream scales linearly in price, so it is
+duration modeling work at all. Everything downstream scales linearly in price, so it is
 exposed as a slider in the explorer.
 
 ## Reproducing

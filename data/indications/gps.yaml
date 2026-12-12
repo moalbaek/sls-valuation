@@ -69,10 +69,10 @@ indications:
     escape_discount: 0.25
     confidence: medium
     notes: >
-      Tumour:normal WT1 differential is only 3.1x on one pipeline, and selection does not
-      help because 98% of ovarian tumours already clear the gate. Normal ovary is
+      Tumor:normal WT1 differential is only 3.1x on one pipeline, and selection does not
+      help because 98% of ovarian tumors already clear the gate. Normal ovary is
       WT1-high. Surgery removes the ovaries and tubes in this setting, which neutralises
-      the toxicity reading, but WT1 remains a lineage rather than tumour-specific antigen.
+      the toxicity reading, but WT1 remains a lineage rather than tumor-specific antigen.
 
   - key: Mesothelioma
     label: Mesothelioma, pleural
@@ -139,7 +139,7 @@ indications:
     benchmark: No maintenance benchmark
     escape_discount: 0.25
     confidence: low
-    notes: Tumour:normal differential is 0.04x. Tumour expresses LESS WT1 than normal.
+    notes: Tumor:normal differential is 0.04x. Tumor expresses LESS WT1 than normal.
 
   - key: Endometrial
     label: Endometrial, high risk
@@ -154,8 +154,8 @@ indications:
     escape_discount: 0.25
     confidence: medium
     notes: >
-      Tumour:normal differential is 0.03x at median and 0.28x even in the selected
-      subset. The tumour expresses LESS WT1 than normal endometrium. Clears the absolute
+      Tumor:normal differential is 0.03x at median and 0.28x even in the selected
+      subset. The tumor expresses LESS WT1 than normal endometrium. Clears the absolute
       gate while failing the differential test; read both before believing this line.
 
   - key: Soft tissue sarcoma
@@ -188,8 +188,8 @@ indications:
     confidence: medium
     notes: >
       Best antigen biology outside AML: normal breast WT1 is ~0 and the selected-subset
-      differential is 464x. Only 9.8% of tumours clear the gate at a 50% responder rate,
-      but the denominator is enormous. HPA flags WT1 as a potential unfavourable
+      differential is 464x. Only 9.8% of tumors clear the gate at a 50% responder rate,
+      but the denominator is enormous. HPA flags WT1 as a potential unfavorable
       prognostic marker in breast invasive carcinoma, the only cancer where it is
       prognostic, so the biomarker also selects higher-risk patients.
 

@@ -53,8 +53,8 @@ must be the (100−R)th percentile of the AML distribution. Set the gate there a
 share of each other indication clears it. The self-consistency check is that AML's own
 share comes back equal to R, which `tests/test_parity.py` enforces.
 
-**Duration has two regimes.** Haematology maintenance doses until relapse, so median
-relapse-free survival drives it. Adjuvant solid tumours have a large cured fraction, so
+**Duration has two regimes.** Hematology maintenance doses until relapse, so median
+relapse-free survival drives it. Adjuvant solid tumors have a large cured fraction, so
 duration is set by a treatment cap instead and the RFS figure barely matters. An
 exponential cannot represent a cured fraction, so `CureFraction` exists alongside
 `Exponential`. Using the wrong one misstates post-transplant revenue per patient by ~90%.
@@ -71,7 +71,7 @@ The explorer has a switch; removing caps everywhere adds $7B.
 data/assets/gps.yaml            asset: schedule, price, gate, peptide sequences
 data/assets/sls009.yaml         asset stub, structurally complete, numbers are TODO
 data/indications/gps.yaml       the 12 indications, with sources and confidence
-data/reference/*.csv            generated: WT1 gate lookup, tumour:normal differentials
+data/reference/*.csv            generated: WT1 gate lookup, tumor:normal differentials
 src/slsval/                     the engine
 src/explorer_template.html      React explorer source; data is injected at build
 scripts/build_tam.py            CSV + Markdown + JSON bundle
@@ -100,7 +100,7 @@ needs network on first load.
 | | |
 |---|---|
 | [METHODOLOGY.md](docs/METHODOLOGY.md) | how every number in the model is derived |
-| [WT1_BIOLOGY.md](docs/WT1_BIOLOGY.md) | pan-cancer expression triage and the tumour:normal work |
+| [WT1_BIOLOGY.md](docs/WT1_BIOLOGY.md) | pan-cancer expression triage and the tumor:normal work |
 | [HLA_COVERAGE.md](docs/HLA_COVERAGE.md) | GPS peptide identification and class I population coverage |
 | [DISCLOSURE_AUDIT.md](docs/DISCLOSURE_AUDIT.md) | SELLAS claims checked against primary data |
 | [CORRECTIONS.md](docs/CORRECTIONS.md) | analyses that were wrong and what changed them |
@@ -122,6 +122,6 @@ The REGAL Phase 3 read out on 18 November 2026: median OS 24.0 vs 14.7 months,
 HR 0.59, p=0.035, n=126. The binary has passed, which is why this repository sizes an
 opportunity rather than estimating a probability of success.
 
-## Licence
+## License
 
 MIT. Public information only. Not investment advice.

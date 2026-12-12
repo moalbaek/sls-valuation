@@ -56,7 +56,7 @@ European patients and far fewer elsewhere" — is not supported by the binding d
 
 A heteroclitic vaccine needs both legs: the analog must prime, **and** the patient's HLA
 must also present the **native** epitope on blasts. If an allele presents the analog but
-not the native, you prime T cells against something the tumour never displays.
+not the native, you prime T cells against something the tumor never displays.
 
 `analysis/hla/crossreact.py`: all 13 alleles pass both legs. A\*32:01 and B\*15:03 actually
 bind the native slightly better than the analog.

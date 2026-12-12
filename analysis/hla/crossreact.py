@@ -1,5 +1,5 @@
 """Heteroclitic vaccines need BOTH: the analog must prime, and the patient's HLA
-must also present the NATIVE epitope on the tumour, or primed T cells have
+must also present the NATIVE epitope on the tumor, or primed T cells have
 nothing to kill. Check both legs per allele."""
 import json, pandas as pd, numpy as np, popcov, collections
 
@@ -10,7 +10,7 @@ sets = json.load(open("hit_allele_sets.json"))
 strong_ab = sets["WT1-A1, strong, A+B"]
 
 print("=" * 86)
-print("TWO-LEG TEST: analog (priming) AND native (tumour recognition), nM")
+print("TWO-LEG TEST: analog (priming) AND native (tumor recognition), nM")
 print("=" * 86)
 print(f"{'allele':14s} {'analog':>9s} {'native':>9s} {'gain':>6s}   verdict")
 rows = []

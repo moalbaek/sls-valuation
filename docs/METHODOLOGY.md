@@ -16,7 +16,7 @@ re-verified. Uterine carcinosarcoma was derived from an age-adjusted rate of 1.3
 The setting matters more than the disease. GPS is not for active advanced cancer: REGAL
 treated patients already in remission, to stop recurrence. Therapeutic cancer vaccines
 have a consistent record of failing against bulky disease because they need months to
-build a response and the tumour does not wait. So every candidate indication had to be
+build a response and the tumor does not wait. So every candidate indication had to be
 checked for whether an analogous low-burden setting exists at all.
 
 | Indication | Share | Basis |
@@ -43,12 +43,12 @@ REGAL enrolled **without** selecting on WT1. That is the fact the gate is built 
 
 If a fraction R of unselected AML CR2 patients benefit, then the WT1 level at which GPS
 works is the (100−R)th percentile of the AML distribution. Set the gate there and ask what
-share of every other indication's tumours clear it.
+share of every other indication's tumors clear it.
 
 At R = 80% the gate is the 20th percentile of AML, log2 6.87 on the TOIL scale.
 
 `data/reference/wt1_gate_lookup.csv` tabulates this for R from 40% to 99%, computed from
-9,358 TCGA primary tumours on the UCSC Xena TOIL pipeline. **The self-consistency check is
+9,358 TCGA primary tumors on the UCSC Xena TOIL pipeline. **The self-consistency check is
 that AML's own share comes back equal to R**, which `test_gate_is_self_consistent_in_the_reference_indication`
 enforces to within 1.2 percentage points.
 
@@ -66,7 +66,7 @@ assay.
 
 The gate asks whether there is enough WT1 in **absolute** terms. It does not ask whether
 there is enough **relative to the patient's own normal tissue**. Those diverge at
-permissive settings: at R = 80%, half of endometrial tumours clear the absolute gate while
+permissive settings: at R = 80%, half of endometrial tumors clear the absolute gate while
 still expressing less WT1 than normal endometrium. See [WT1_BIOLOGY.md](WT1_BIOLOGY.md).
 
 ## 4. Revenue per patient
@@ -81,7 +81,7 @@ Two survival shapes:
 **Exponential** — constant hazard, everyone eventually relapses. Fine for AML CR2.
 
 **Cure fraction** — a share never relapses and the hazard plateaus. This is the real shape
-after allogeneic transplant and in adjuvant solid tumours. An exponential fitted to a
+after allogeneic transplant and in adjuvant solid tumors. An exponential fitted to a
 landmark understates long-run dosing badly here because it keeps declining while reality
 flattens. For post-transplant AML the two models agree within 2% when capped at 3 years
 and diverge to $242,625 versus $436,475 when uncapped.
@@ -98,7 +98,7 @@ and 4 doses a year, indefinite GPS runs about $50k a year forever, and in adjuva
 roughly 80% of high-risk patients never relapse.
 
 Removing caps everywhere takes headline TAM from $23.2B to $30.2B. The entire difference
-sits in four adjuvant solid rows, because the haematology settings are already uncapped.
+sits in four adjuvant solid rows, because the hematology settings are already uncapped.
 
 The net effect of per-indication duration is small: revenue per patient spans only
 $169,653 to $233,382 across twelve indications, because short-RFS-uncapped and
@@ -109,13 +109,13 @@ long-RFS-capped settings land in the same place.
 For a vaccine, loss of antigen presentation is close to a kill switch.
 
 Pan-cancer genetic immune escape runs 24-26% and HLA-I loss of heterozygosity alone 17-18%
-(Nature Genetics 2023, LILAC, 6,319 samples). The model applies **25% to solid tumours**,
+(Nature Genetics 2023, LILAC, 6,319 samples). The model applies **25% to solid tumors**,
 using the broader genetic-immune-escape figure rather than LOH alone, because B2M and
 antigen-presentation machinery defects block presentation just as effectively.
 
 Exceptions: **renal 50%**, because kidney shows the highest escape rates in that study
 (chromophobe 74%, almost entirely HLA-I LOH); **AML CR1 and CR2 10%**, because
-haematological malignancies in remission are a different setting, though note that ovarian
+hematological malignancies in remission are a different setting, though note that ovarian
 and AML were both excluded from HLA typing in the TCGA-based work for insufficient class I
 coverage, so those two discounts are assumptions rather than measurements.
 
@@ -152,5 +152,5 @@ transfer.
 ## 7. What is deliberately absent
 
 No probability of success. No time discounting. No launch timing. No peak share. No
-pricing erosion. No exclusivity modelling. Converting this into an rNPV is the next layer
+pricing erosion. No exclusivity modeling. Converting this into an rNPV is the next layer
 and is not attempted here.

@@ -1,4 +1,4 @@
-"""WT1 in tumour and normal on ONE pipeline (UCSC Xena TOIL: TCGA + GTEx reprocessed identically)."""
+"""WT1 in tumor and normal on ONE pipeline (UCSC Xena TOIL: TCGA + GTEx reprocessed identically)."""
 import json, numpy as np, xenaPython as xena
 HUB = "https://toil.xenahubs.net"
 EXPR = "TcgaTargetGtex_RSEM_Hugo_norm_count"   # log2(norm_count+1)

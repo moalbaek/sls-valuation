@@ -1,6 +1,6 @@
-"""Tumour:normal WT1 differential in the BIOMARKER-SELECTED subset, not at the median.
+"""Tumor:normal WT1 differential in the BIOMARKER-SELECTED subset, not at the median.
 
-The median differential answers 'what does a typical tumour look like'. For a trial that
+The median differential answers 'what does a typical tumor look like'. For a trial that
 enrols only WT1-high patients, that is the wrong question: the relevant differential is the
 one in the enrolled population, and its floor is set by the gate itself.
 """
@@ -46,7 +46,7 @@ print(out.to_string(index=False, float_format=lambda x: f"{x:,.1f}"))
 print(f"\nMesothelioma is the empirical anchor: GPS has Ph2 data there against normal")
 print(f"mesothelium at 14.9 nTPM, so its selected ratio ({meso:,.0f}x) is a differential")
 print("GPS has actually been tested against. 'x vs meso' >= 1 is in proven territory.")
-print("\nUNITS: tumour = TCGA RSEM, normal = HPA nTPM. A constant pipeline factor cancels")
+print("\nUNITS: tumor = TCGA RSEM, normal = HPA nTPM. A constant pipeline factor cancels")
 print("when ratios are compared to each other, so the ORDERING and the 'x vs meso' column")
 print("are sound; the absolute multiples are not.")
 df.to_csv("selected_subset_ratios.csv", index=False)

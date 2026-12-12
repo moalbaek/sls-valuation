@@ -10,12 +10,12 @@ Roughly in order of magnitude.
 
 ## 1. RSEM vs nTPM
 
-**The error.** Tumour WT1 was taken from TCGA RSEM values and normal-tissue WT1 from Human
-Protein Atlas nTPM, then divided. Those are different normalisations from different
+**The error.** Tumor WT1 was taken from TCGA RSEM values and normal-tissue WT1 from Human
+Protein Atlas nTPM, then divided. Those are different normalizations from different
 pipelines. The ratios were arithmetically valid and biologically meaningless.
 
 **The fix.** Re-ran everything on **UCSC Xena TOIL**, which reprocesses TCGA and GTEx
-through one pipeline, so tumour and normal are directly comparable.
+through one pipeline, so tumor and normal are directly comparable.
 `analysis/wt1/toil_ratios.py`.
 
 **Effect.** This was the single largest correction in the project.
@@ -35,9 +35,9 @@ wrong answer.
 
 ## 2. AML sample-type filter
 
-**The error.** The TOIL pull filtered tumour samples on `Primary Tumor`. AML samples are
+**The error.** The TOIL pull filtered tumor samples on `Primary Tumor`. AML samples are
 coded **`Primary Blood Derived Cancer - Peripheral Blood`**, so AML — the lead indication —
-came back with **zero** tumour samples and silently fell out of the ranking.
+came back with **zero** tumor samples and silently fell out of the ranking.
 
 **The fix.** Explicit sample-type allowlist per indication.
 
@@ -70,7 +70,7 @@ it as a clinical limit.
 **The fix.** There is no clinical reason to stop dosing a vaccine with a benign AE profile
 in a patient still in remission. The REGAL protocol doses **until relapse**. The cap is a
 **payer/economic** assumption about reimbursement duration, not a clinical one, and is now
-labelled that way in both the code (`cap_years`) and the explorer UI.
+labeled that way in both the code (`cap_years`) and the explorer UI.
 
 **Effect.** The uncapped scenario is **+$7.1B** ($30.2B headline vs $23.2B). Reported as a
 toggle, not folded into the default, because the payer constraint is real even though the
@@ -106,7 +106,7 @@ Actual REGAL: n=126, median OS **24.0 vs 14.7 months**, HR **0.59**, p=0.035, fi
 **18 November 2026**.
 
 The 80% figure survives in the model only as a **user-set biomarker gate parameter**
-defaulting to 0.80, at the user's explicit request, and is labelled as an assumption rather
+defaulting to 0.80, at the user's explicit request, and is labeled as an assumption rather
 than a result. Setting it to anything else re-derives the WT1 percentile threshold from the
 TOIL distribution.
 
@@ -126,16 +126,16 @@ Flagged by the user.
 
 ---
 
-## 8. Tumour:normal reasoning stated backwards
+## 8. Tumor:normal reasoning stated backwards
 
 **The error.** Normal-tissue WT1 expression was framed as a toxicity risk for expansion
 indications.
 
 **The fix.** The user's objection was decisive: *REGAL patients have that tissue too and
 had no AEs.* Systemic tolerance to a self-antigen is a property of the **patient**, not of
-the tumour, so it does not vary by indication and cannot be an expansion-specific risk.
+the tumor, so it does not vary by indication and cannot be an expansion-specific risk.
 
-What *does* vary by indication is the **local antigen sink** — a tumour adjacent to a
+What *does* vary by indication is the **local antigen sink** — a tumor adjacent to a
 WT1-expressing normal compartment competes with it for T-cell attention. Mesothelioma
 against pleura and ovarian against ovary/peritoneum are the cases that matter. Rewritten as
 a per-indication differential.
@@ -181,10 +181,10 @@ Myeloma was evaluated as a candidate indication and came out **negative**. Do no
 
 ---
 
-## 12. Reliability bound labelled backwards
+## 12. Reliability bound labeled backwards
 
 In the CellGemma work that preceded the TAM model, within-compound prediction agreement was
-labelled a reliability **floor**. It is a **ceiling** — agreement between two predictions of
+labeled a reliability **floor**. It is a **ceiling** — agreement between two predictions of
 the same perturbation bounds how well the model could possibly do on different ones.
 Renamed.
 

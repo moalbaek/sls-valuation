@@ -1,7 +1,7 @@
 # Disclosure audit
 
 What SELLAS says in public materials, checked against primary sources. Included because
-several claims in the TAM model's favour do not survive the check, and a model built only
+several claims in the TAM model's favor do not survive the check, and a model built only
 on the company's own framing would be worth less than nothing.
 
 ## 1. "WT1 is not expressed in adult tissues"
@@ -20,7 +20,7 @@ Human Protein Atlas consensus nTPM and GTEx both show substantial constitutive W
 | Spleen | moderate |
 | Bone marrow (CD34+ progenitors) | low-moderate |
 
-This is textbook WT1 biology, not an obscure finding: WT1 is named for Wilms tumour, a
+This is textbook WT1 biology, not an obscure finding: WT1 is named for Wilms tumor, a
 paediatric kidney cancer, because of its role in nephron development, and germline WT1 loss
 causes Denys-Drash and Frasier syndromes with renal and gonadal phenotypes.
 
@@ -29,11 +29,11 @@ kidneys, mesothelium and marrow, and the AE profile was benign. Central toleranc
 self-antigen is the likely reason, and it cuts both ways — it is also the main reason the
 immune response may be weaker than the deck implies.
 
-What it *does* imply is a **local antigen sink**: in tumours sitting next to a
+What it *does* imply is a **local antigen sink**: in tumors sitting next to a
 WT1-expressing normal compartment (mesothelioma against pleura, ovarian against ovary and
-peritoneum), the ratio the model actually cares about is tumour:adjacent-normal, not
-tumour:blood. That is why the model applies a per-indication differential rather than
-treating all WT1-positive tumours as equivalent. See [WT1_BIOLOGY.md](WT1_BIOLOGY.md).
+peritoneum), the ratio the model actually cares about is tumor:adjacent-normal, not
+tumor:blood. That is why the model applies a per-indication differential rather than
+treating all WT1-positive tumors as equivalent. See [WT1_BIOLOGY.md](WT1_BIOLOGY.md).
 
 A company stating the opposite of a well-documented expression pattern is a governance
 signal independent of the science.
@@ -53,11 +53,11 @@ no public SELLAS document shows the calculation, the allele panel, or the thresh
 ## 3. "20+ WT1-expressing cancers"
 
 **Unsupported as a claim about addressable indications.** True in the trivial sense that
-more than 20 tumour types show detectable WT1 mRNA. Not true in the sense the deck implies.
+more than 20 tumor types show detectable WT1 mRNA. Not true in the sense the deck implies.
 
 Re-running the pan-cancer comparison on Xena TOIL (one pipeline for TCGA and GTEx, so the
-units are actually comparable) gives **four indications below 1x tumour:normal** — the
-tumour expresses *less* WT1 than the matched normal tissue. See
+units are actually comparable) gives **four indications below 1x tumor:normal** — the
+tumor expresses *less* WT1 than the matched normal tissue. See
 [CORRECTIONS.md](CORRECTIONS.md#1-rsem-vs-ntpm).
 
 The model carries 12 indications, not 20+, and five of those are low-confidence.

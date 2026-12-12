@@ -2,10 +2,10 @@
 
 The single global duration was too crude. Two regimes exist:
 
-  Relapse-driven (haematology maintenance, mesothelioma): dosing runs until relapse with
+  Relapse-driven (hematology maintenance, mesothelioma): dosing runs until relapse with
   no cap, as the REGAL protocol specifies, so median RFS sets the duration.
 
-  Protocol-capped (adjuvant solid tumours): most patients never relapse, so duration is
+  Protocol-capped (adjuvant solid tumors): most patients never relapse, so duration is
   set by how long anyone would dose them. Class precedent caps it: abemaciclib 2 years in
   monarchE, pembrolizumab 17 cycles (~1 year) in KEYNOTE-564, niraparib 3 years in PRIMA.
   Where the cap binds, the RFS figure barely matters, which is the useful part.

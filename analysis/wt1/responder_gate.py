@@ -3,7 +3,7 @@
 Logic: REGAL enrolled AML CR2 patients without selecting on WT1. If a fraction R of them
 benefit, then the WT1 level at which GPS works is the (100-R)th percentile of the AML
 distribution, not the median. Set the gate there and ask what share of each other
-indication's tumours clear it.
+indication's tumors clear it.
 
 By construction AML's own share equals R, which is the self-consistency check.
 """
@@ -65,7 +65,7 @@ for R in RATES:
 t = pd.DataFrame(out)
 pd.set_option("display.width", 240)
 print("Gate = the (100 - responder rate) percentile of the AML WT1 distribution.")
-print("Each column is the % of that indication's tumours clearing the gate.\n")
+print("Each column is the % of that indication's tumors clearing the gate.\n")
 print(t.to_string(index=False))
 t.to_csv("responder_gate_lookup.csv", index=False)
 print("\nSelf-consistency: the AML column should equal responder_rate exactly.")

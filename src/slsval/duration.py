@@ -7,7 +7,7 @@ Exponential: constant hazard, everyone eventually relapses. Reasonable for setti
 the disease reliably comes back, such as AML in second remission.
 
 Cure fraction: a share of patients never relapse and the hazard plateaus. This is the real
-shape after allogeneic transplant and in adjuvant solid tumours, where roughly half the
+shape after allogeneic transplant and in adjuvant solid tumors, where roughly half the
 population is cured. An exponential fitted to a landmark point understates long-run dosing
 in these settings badly, because it keeps declining while reality flattens.
 
