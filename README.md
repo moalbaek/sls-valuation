@@ -76,7 +76,7 @@ src/slsval/                     the engine
 src/explorer_template.html      React explorer source; data is injected at build
 scripts/build_tam.py            CSV + Markdown + JSON bundle
 scripts/build_explorer.py       regenerates tam_explorer.html from the YAML
-scripts/fetch_wt1_reference.py  regenerates the reference CSVs from TCGA and GTEx
+analysis/                       the working scripts that produced data/reference/*.csv
 docs/                           the full analysis behind the numbers
 tests/                          golden totals, gate self-consistency, engine/UI parity
 ```
