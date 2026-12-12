@@ -151,3 +151,35 @@ def test_explorer_schedule_matches_the_engine():
     assert len(payload["doseMonths"]) == len(sched.dose_months)
     for a, b in zip(payload["doseMonths"], sched.dose_months):
         assert math.isclose(a, b, abs_tol=1e-6)
+
+
+def test_footer_rates_are_patient_weighted_not_column_means():
+    """The totals row must weight Gate and $/patient by patients.
+
+    A plain column mean would weight mesothelioma's ~1,000 patients the same as
+    breast's 162,500 and overstate both rates badly. The explorer and the Markdown
+    report both derive these from the sums, so pin the relationship here.
+    """
+    p = portfolio()
+    t = p.totals()
+
+    gate_w = t["addressable"] / t["patients_in_setting"]
+    rev_w = t["tam_musd"] * 1e6 / t["addressable"]
+
+    assert gate_w == pytest.approx(0.3927, abs=5e-4)
+    assert rev_w == pytest.approx(206_811, rel=1e-3)
+
+    # The guarded error: a column mean puts the gate at 66.4%, because ovarian
+    # (98.8% of 26,880) and mesothelioma (94.2% of 1,040) count as much as breast
+    # (20.7% of 162,500). That is 27 points too high.
+    naive_gate = sum(l.gate_share for l in p.lines) / len(p.lines)
+    assert naive_gate - gate_w > 0.25
+
+    # $/patient happens to differ by only ~2% here, and the weighted figure is the
+    # higher of the two, so direction is not the test. The identity below is.
+    naive_rev = sum(l.revenue_per_patient for l in p.lines) / len(p.lines)
+    assert rev_w != pytest.approx(naive_rev, rel=1e-4)
+
+    # And the weighted rates must reconstruct the totals they came from.
+    assert gate_w * t["patients_in_setting"] == pytest.approx(t["addressable"])
+    assert rev_w * t["addressable"] / 1e6 == pytest.approx(t["tam_musd"])

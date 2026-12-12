@@ -43,6 +43,8 @@
   th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
   tbody tr:hover{background:var(--grid)}
   tbody tr:last-child td{border-bottom:none}
+  tfoot td{border-top:2px solid var(--line);border-bottom:none;font-weight:600;background:var(--panel)}
+  tfoot td.wtd{font-weight:500;color:var(--muted)}
   .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:.73rem;font-weight:600;border:1px solid currentColor}
   .open{color:var(--open)} .partly{color:var(--partly)} .occupied{color:var(--occupied)} .crowded{color:var(--crowded)}
   .bars{display:flex;flex-direction:column;gap:6px;margin-top:4px}
@@ -264,7 +266,27 @@
                 return e("td", { key: c.id, className: c.num ? "num" : "" },
                   c.f ? c.f(v) : v);
               }));
-          })))),
+          })),
+          e("tfoot", null, e("tr", null, COLS.map(function (c) {
+            var t = res.totals;
+            if (c.id === "label")
+              return e("td", { key: c.id }, "Total, " + rows.length + " indications");
+            if (c.id === "competition" || c.id === "confidence")
+              return e("td", { key: c.id }, "");
+            // Gate and $/patient are rates, so they are patient-weighted rather
+            // than summed. A plain column mean would weight mesothelioma's 1,040
+            // patients the same as breast's 162,500.
+            if (c.id === "gate")
+              return e("td", { key: c.id, className: "num wtd",
+                title: "Patient-weighted: addressable / in setting, not a column mean" },
+                pct(t.inSetting ? t.addressable / t.inSetting : 0));
+            if (c.id === "revenuePerPatient")
+              return e("td", { key: c.id, className: "num wtd",
+                title: "Patient-weighted: TAM / addressable, not a column mean" },
+                "$" + n0(t.addressable ? t.tam / t.addressable : 0));
+            return e("td", { key: c.id, className: "num" },
+              c.f ? c.f(t[c.id]) : t[c.id]);
+          }))))),
 
       e("div", { className: "panel", style: { marginTop: "18px" } },
         e("div", { style: { fontSize: ".78rem", textTransform: "uppercase",

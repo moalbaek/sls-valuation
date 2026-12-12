@@ -49,6 +49,17 @@ def to_markdown(portfolio: Portfolio, path: Path | None = None) -> str:
             f"{_musd(l.tam_after_escape/1e6)} | {_musd(l.uncontested/1e6)} | "
             f"{i.competition.value} |"
         )
+    # Gate and $/patient are rates, so the footer weights them by patients rather
+    # than averaging the column: a plain mean would weight the smallest indication
+    # the same as the largest.
+    gate_w = t["addressable"] / t["patients_in_setting"] if t["patients_in_setting"] else 0.0
+    rev_w = t["tam_musd"] * 1e6 / t["addressable"] if t["addressable"] else 0.0
+    out.append(
+        f"| **Total, {len(lines)} indications** | | **{t['patients_in_setting']:,.0f}** | "
+        f"{gate_w:.1%} | **{t['addressable']:,.0f}** | ${rev_w:,.0f} | "
+        f"**{_musd(t['tam_musd'])}** | **{_musd(t['tam_after_escape_musd'])}** | "
+        f"**{_musd(t['uncontested_musd'])}** | |"
+    )
     out += [
         "",
         "## Totals",
