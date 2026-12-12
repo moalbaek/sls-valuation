@@ -14,6 +14,22 @@ without rewriting the engine.
 > **has never been published**. Read `confidence` on every row and the per-indication
 > notes before quoting any number from it.
 
+> [!WARNING]
+> **How this was made, and what that means for you.** The analysis, code and
+> documentation here were written by Claude (Anthropic) in a working session, with me
+> setting the direction, pushing back, and deciding what went in. Treat that as a reason
+> to check it, not a reason to dismiss it, and not a reason to trust it.
+>
+> Two things follow. First, it is built to be checked rather than believed:
+> [DATA_SOURCES.md](docs/DATA_SOURCES.md) lists every input, and `scripts/` rebuilds every
+> number from the committed data with no network access. Second,
+> [CORRECTIONS.md](docs/CORRECTIONS.md) logs twelve material errors found and fixed along
+> the way, one of which moved a single indication by a factor of 56. Five were caught by
+> me rather than by the model. There is no reason to believe that list is finished.
+>
+> **Use at your own risk.** No warranty, express or implied. Nothing here is investment
+> advice, a recommendation to buy or sell any security, or medical advice.
+
 ## What it computes
 
 ```
@@ -124,4 +140,5 @@ opportunity rather than estimating a probability of success.
 
 ## License
 
-MIT. Public information only. Not investment advice.
+MIT, so the code carries no warranty. Public information only. See the warning
+at the top of this file before using any of it.

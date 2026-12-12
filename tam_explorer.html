@@ -314,7 +314,13 @@
           "discounting, no launch timing and no competitive share assumptions. Several " +
           "funnel fractions are estimates rather than registry data. The responder rate " +
           "has never been published by REGAL and is an assumption. Read the confidence " +
-          "column and the per-indication notes before quoting any number.")));
+          "column and the per-indication notes before quoting any number. ",
+          e("br", null), e("br", null),
+          e("strong", null, "How this was made. "),
+          "Written by Claude (Anthropic) in a working session, directed and reviewed "  +
+          "by the author. Every number rebuilds from committed data; the repository "  +
+          "logs the errors found and corrected along the way. Use at your own risk: "  +
+          "no warranty, and not investment advice.")));
   }
 
   ReactDOM.createRoot(document.getElementById("root")).render(e(App));

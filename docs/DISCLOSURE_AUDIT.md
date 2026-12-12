@@ -107,6 +107,10 @@ in the risk factors and is not there.
 
 ## Scope and status
 
+This file was written by Claude (Anthropic) as part of the work described in the
+[README](../README.md), whose warning applies in full here and matters more on this
+page than anywhere else in the repository.
+
 This is an outside reconstruction from public sources as of December 2026. It is not an
 allegation of securities fraud and no determination of materiality under securities law is
 intended or implied. Claims may have been updated or corrected in materials published after
