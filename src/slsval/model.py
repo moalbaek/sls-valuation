@@ -93,6 +93,7 @@ class Line:
     uncontested: float
     effective_cap_years: float | None
     effective_escape_discount: float
+    eligibility_factor: float = 1.0
 
     def as_row(self) -> dict:
         i = self.indication
@@ -101,6 +102,7 @@ class Line:
             "setting": i.setting,
             "incidence": i.total_incidence,
             "share_reaching_setting": round(i.share_reaching_setting, 4),
+            "eligibility_factor": round(self.eligibility_factor, 4),
             "patients_in_setting": round(self.patients_in_setting),
             "gate_share": round(self.gate_share, 4),
             "addressable": round(self.addressable),
@@ -127,9 +129,8 @@ def evaluate(indication: Indication, scenario: Scenario) -> Line:
     rev = doses * scenario.schedule.price_per_dose
 
     gate_share = scenario.gate.share(indication.key)
-    patients = indication.patients_in_setting
-    if indication.apply_cr2_eligibility:
-        patients *= scenario.cr2_eligible_share
+    eligibility = scenario.cr2_eligible_share if indication.apply_cr2_eligibility else 1.0
+    patients = indication.patients_in_setting * eligibility
     addressable = patients * gate_share
     tam = addressable * rev
 
@@ -143,7 +144,8 @@ def evaluate(indication: Indication, scenario: Scenario) -> Line:
                 patients_in_setting=patients, addressable=addressable,
                 doses=doses, revenue_per_patient=rev, tam=tam,
                 tam_after_escape=after_escape, uncontested=uncontested,
-                effective_cap_years=cap, effective_escape_discount=escape)
+                effective_cap_years=cap, effective_escape_discount=escape,
+                eligibility_factor=eligibility)
 
 
 @dataclass

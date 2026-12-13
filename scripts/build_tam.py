@@ -44,7 +44,10 @@ def main() -> int:
     if args.no_escape_discount:
         overrides["apply_escape_discount"] = False
 
-    scenario = load_scenario(args.asset, responder_rate=args.responder_rate, **overrides)
+    try:
+        scenario = load_scenario(args.asset, responder_rate=args.responder_rate, **overrides)
+    except ValueError as exc:
+        p.error(str(exc))
     portfolio = Portfolio(scenario=scenario, indications=load_indications(args.asset))
 
     args.outdir.mkdir(parents=True, exist_ok=True)

@@ -222,7 +222,8 @@
           e("label", null,
             e("input", { type: "checkbox", checked: ignoreCaps,
               onChange: function (ev) { setIgnoreCaps(ev.target.checked); } }),
-            "Remove setting caps (10-year model horizon)"),
+            "Remove setting caps (" + (DATA.horizonYears ? DATA.horizonYears + "-year " : "") +
+              "model horizon)"),
           e("label", null,
             e("input", { type: "checkbox", checked: applyEscape,
               onChange: function (ev) { setApplyEscape(ev.target.checked); } }),

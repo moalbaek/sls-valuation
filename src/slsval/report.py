@@ -26,15 +26,17 @@ def to_markdown(portfolio: Portfolio, path: Path | None = None) -> str:
     lines = sorted(portfolio.lines, key=lambda l: -l.tam_after_escape)
     t = portfolio.totals()
 
+    cr2_line = ([f"- CR2 share meeting transplant restriction: {sc.cr2_eligible_share:.0%}"]
+                if any(l.indication.apply_cr2_eligibility for l in lines) else [])
     out = [
         f"# {sc.asset} — addressable market",
         "",
         f"- Biomarker gate: {sc.gate.describe()}",
-        f"- CR2 share meeting transplant restriction: {sc.cr2_eligible_share:.0%}",
+        *cr2_line,
         f"- Price per dose: ${sc.schedule.price_per_dose:,.0f} "
         f"({sc.schedule.doses_in_year(1)} doses in year 1, "
         f"{sc.schedule.doses_in_year(2)} in year 2, {sc.schedule.doses_in_year(3)} in year 3)",
-        f"- Intolerance carve-out in occupied settings: {sc.intolerance_share:.0%}",
+        f"- Intolerance carve-out in non-open settings: {sc.intolerance_share:.0%}",
         f"- Antigen-escape discount applied: {sc.apply_escape_discount}",
         f"- Treatment caps ignored: {sc.ignore_caps}",
         "",

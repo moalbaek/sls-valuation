@@ -44,6 +44,7 @@ class DosingSchedule:
     dose_months: Sequence[float]
     price_per_dose: float
     note: str = ""
+    horizon_years: float | None = None  # modeled window; None if not set
 
     def __post_init__(self) -> None:
         if not self.dose_months:
@@ -61,13 +62,15 @@ class DosingSchedule:
 
     @classmethod
     def per_dose_from_year_one(cls, name: str, dose_months: Sequence[float],
-                               year_one_price: float, note: str = "") -> "DosingSchedule":
+                               year_one_price: float, note: str = "",
+                               horizon_years: float | None = None) -> "DosingSchedule":
         """Derive price per dose from a quoted year-one cost."""
         y1 = sum(1 for t in dose_months if t < 12)
         if y1 == 0:
             raise ValueError("no doses in year one, cannot anchor the price")
         return cls(name=name, dose_months=sorted(dose_months),
-                   price_per_dose=year_one_price / y1, note=note)
+                   price_per_dose=year_one_price / y1, note=note,
+                   horizon_years=horizon_years)
 
 
 def gps_schedule(year_one_price: float = 175_000, horizon_years: int = 10) -> DosingSchedule:
@@ -89,6 +92,7 @@ def gps_schedule(year_one_price: float = 175_000, horizon_years: int = 10) -> Do
     return DosingSchedule.per_dose_from_year_one(
         "GPS", [t for t in d if t < horizon_years * 12], year_one_price,
         note="REGAL protocol NCT04229979; dosed until relapse, no cap",
+        horizon_years=horizon_years,
     )
 
 
@@ -105,4 +109,5 @@ def continuous_schedule(name: str, per_month: float, price_per_dose: float,
     return DosingSchedule(name=name,
                           dose_months=[t for t in every(interval, 0.0, horizon_years * 12)
                                        if t < horizon_years * 12],
-                          price_per_dose=price_per_dose, note=note)
+                          price_per_dose=price_per_dose, note=note,
+                          horizon_years=horizon_years)

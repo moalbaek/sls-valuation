@@ -52,7 +52,8 @@ def main() -> int:
     payload = {
         "asset": scenario.asset,
         "doseMonths": [round(t, 6) for t in sched.dose_months],
-        "yearOnePriceDefault": sched.price_per_dose * sched.doses_in_year(1),
+        "yearOnePriceDefault": round(sched.price_per_dose * sched.doses_in_year(1), 2),
+        "horizonYears": sched.horizon_years,
         "cr2EligibleShareDefault": scenario.cr2_eligible_share,
         "dosesYearOne": sched.doses_in_year(1),
         "responderRateDefault": scenario.gate.responder_rate,

@@ -15,6 +15,7 @@ which asset it is running.
 from __future__ import annotations
 
 import csv
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -53,12 +54,15 @@ class PercentileGate(Gate):
                 }
         if not self._table:
             raise ValueError(f"no rows in {self.lookup_path}")
-
-    def _rate_key(self) -> int:
         lo, hi = min(self._table), max(self._table)
         if not lo / 100 <= self.responder_rate <= hi / 100:
             raise ValueError(f"AML gate fraction must be between {lo / 100} and {hi / 100}")
-        return min(sorted(self._table), key=lambda r: abs(r - self.responder_rate * 100))
+
+    def _rate_key(self) -> int:
+        # Round half up, the same as the explorer's Math.round, then fall back to the
+        # nearest row (lower on a tie, as the explorer's reduce does).
+        want = math.floor(self.responder_rate * 100 + 0.5)
+        return min(sorted(self._table), key=lambda r: abs(r - want))
 
     def share(self, indication_key: str) -> float:
         row = self._table[self._rate_key()]

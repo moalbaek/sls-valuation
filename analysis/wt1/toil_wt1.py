@@ -7,6 +7,7 @@ import csv
 import gzip
 import io
 import json
+import math
 from pathlib import Path
 from urllib.parse import quote
 from urllib.request import urlopen
@@ -34,7 +35,19 @@ with urlopen(f"{HUB}/download/{PHEN}.gz", timeout=90) as response:
             for row in csv.DictReader(io.TextIOWrapper(gz, encoding="latin-1"), delimiter="\t")
         }
 
-expr = {s: v for s, v in zip(samples, values) if v is not None and s in annotations}
+
+
+def as_number(v):
+    """WT1 value as a float, or None if missing, non-numeric or NaN."""
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(x) else x
+
+
+numeric = {s: as_number(v) for s, v in zip(samples, values) if s in annotations}
+expr = {s: x for s, x in numeric.items() if x is not None}
 meta = {s: annotations[s] for s in expr}
 Path("toil_wt1_raw.json").write_text(json.dumps({"expr": expr, "meta": meta, "fields": fields,
                                                   "phenotype_encoding": "text"}))

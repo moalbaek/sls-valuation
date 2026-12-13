@@ -34,7 +34,7 @@ adjn = df[(df.study == "TCGA") & (df.sample_type == "Solid Tissue Normal")]
 print(f"TCGA primary tumors {len(tum):,} | TCGA adjacent normals {len(adjn):,} "
       f"| GTEx normals {len(gtex):,}")
 
-AML_MED = float(np.median(tum[tum[DIS].fillna("").str.contains("Acute Myeloid", case=False)].wt1))
+AML_MED = float(np.median(tum[tum[DIS].fillna("").str.startswith("Acute Myeloid")].wt1))
 print(f"AML median WT1 (selected-subset threshold), log2 scale: {AML_MED:.2f}\n")
 
 PAIRS = {
