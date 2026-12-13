@@ -35,14 +35,16 @@
   .kpi .k{font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
   .kpi .v{font-size:1.45rem;font-weight:650;font-variant-numeric:tabular-nums;margin-top:3px}
   .kpi .d{font-size:.75rem;color:var(--muted);margin-top:2px}
-  .tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+  .tablewrap{container-type:inline-size;overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
   table{border-collapse:collapse;width:100%;min-width:860px;font-size:.86rem}
   th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--grid);white-space:nowrap}
   th{font-size:.73rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);
-     cursor:pointer;user-select:none;position:sticky;top:0;background:var(--panel)}
+     user-select:none;position:sticky;top:0;background:var(--panel)}
+  thead th{padding:0}
   th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
   tbody tr:hover{background:var(--grid)}
-  tbody tr:last-child td{border-bottom:none}
+  tbody tr:last-child>*,
+  tbody tr:nth-last-child(2):has(+ .calculation-row[hidden])>*{border-bottom:none}
   tfoot td{border-top:2px solid var(--line);border-bottom:none;font-weight:600;background:var(--panel)}
   tfoot td.wtd{font-weight:500;color:var(--muted)}
   .tabletools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 8px}
@@ -51,15 +53,17 @@
   .textbtn{border:0;background:none;color:var(--accent);padding:0;cursor:pointer;font:inherit;text-align:left}
   .mathbtn{display:block;font-size:.76rem;margin-top:3px}
   button:focus-visible, .tablewrap:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-  .sortbtn{border:0;background:none;color:inherit;padding:0;cursor:pointer;font:inherit;text-transform:inherit;letter-spacing:inherit;text-align:inherit}
+  .sortbtn{display:block;width:100%;border:0;background:none;color:inherit;padding:9px 11px;cursor:pointer;font:inherit;text-transform:inherit;letter-spacing:inherit;text-align:inherit}
+  .sortbtn:focus-visible{outline-offset:-2px}
   .cellnote{display:block;font-size:.72rem;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0}
   .indication-cell{position:sticky;left:0;z-index:1;background:var(--panel);min-width:220px;max-width:245px;white-space:normal;box-shadow:1px 0 var(--line)}
   th.indication-cell{z-index:2}
+  tbody tr:hover>.indication-cell{background:var(--grid)}
   tbody th.indication-cell{top:auto;font-size:.86rem;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:500;cursor:default;user-select:auto}
   .tablehelp{font-size:.79rem;color:var(--muted);margin:7px 0 10px}
   .calculation-row:hover{background:none}
   .calculation-row>td{padding:0;white-space:normal;background:var(--bg)}
-  .calculation{position:sticky;left:0;width:min(1106px,calc(100vw - 34px));padding:16px 18px;font-size:.83rem}
+  .calculation{position:sticky;left:0;width:min(1106px,calc(100vw - 34px));width:min(1106px,100cqw);padding:16px 18px;font-size:.83rem}
   .calculation h3{margin:0 0 5px;font-size:.95rem}
   .calculation h4{margin:0 0 6px;font-size:.83rem}
   .calcgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:12px 0}
@@ -89,7 +93,7 @@
     .bar{grid-template-columns:120px 1fr 64px}
     .indication-cell{min-width:155px;max-width:180px}
     .calcgrid{grid-template-columns:1fr;gap:8px}
-    .calculation{padding:13px;width:calc(100vw - 34px)}
+    .calculation{padding:13px}
   }
 </style>
 </head>
@@ -310,8 +314,12 @@
         intolerance: intol, ignoreCaps: ignoreCaps, applyEscape: applyEscape });
     }, [responderRate, cr2Eligible, price, intol, ignoreCaps, applyEscape]);
 
+    // Rows without the CR2 filter show "n/a" (factor 1), so rank them last.
+    function sortValue(l) {
+      return sortBy === "eligibilityFactor" && !l.applyCR2Eligibility ? -1 : l[sortBy];
+    }
     var rows = res.lines.slice().sort(function (a, b) {
-      var x = a[sortBy], y = b[sortBy];
+      var x = sortValue(a), y = sortValue(b);
       return (typeof x === "string") ? x.localeCompare(y) : y - x;
     });
     var maxTam = Math.max.apply(null, res.lines.map(function (l) { return l.afterEscape; }));

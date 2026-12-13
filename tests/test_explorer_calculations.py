@@ -59,7 +59,8 @@ def test_browser_calculation_steps_match_python(overrides):
     scenario = load_scenario(
         "gps", responder_rate=cfg["responderRate"],
         cr2_eligible_share=cfg["cr2EligibleShare"],
-        schedule=gps_schedule(year_one_price=cfg["yearOnePrice"]),
+        schedule=gps_schedule(year_one_price=cfg["yearOnePrice"],
+                              horizon_years=payload["horizonYears"]),
         intolerance_share=cfg["intolerance"], ignore_caps=cfg["ignoreCaps"],
         apply_escape_discount=cfg["applyEscape"],
     )
@@ -87,8 +88,9 @@ def test_browser_calculation_steps_match_python(overrides):
         assert got["effectiveCapYears"] == want.effective_cap_years
         assert got["retainedShare"] == (1 if want.indication.competition.is_open else cfg["intolerance"])
         assert sum(y["expected"] for y in got["doseYears"]) == pytest.approx(want.doses, rel=1e-6)
-        limit = min(want.effective_cap_years or scenario.schedule.horizon_years,
-                    scenario.schedule.horizon_years)
+        horizon = scenario.schedule.horizon_years
+        cap = want.effective_cap_years
+        limit = horizon if cap is None else min(cap, horizon)
         scheduled = sum(t < limit * 12 for t in payload["doseMonths"])
         assert sum(y["scheduled"] for y in got["doseYears"]) == scheduled
     totals = portfolio.totals()
