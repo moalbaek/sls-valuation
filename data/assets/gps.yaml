@@ -18,8 +18,10 @@ gate:
   # REGAL removed the WT1 entry requirement after the first 20 patients.
   responder_rate: 0.80
 
-# No population estimate of CR2 transplant ineligibility is established here.
-cr2_eligible_share: 1.0   # upper bound, varied in the explorer and CLI
+# % of CR2 patients in the expected REGAL label: in second or later remission after salvage
+# and not going on to allo-SCT (unfit, no donor, or declined), the population REGAL enrolled.
+# No population estimate of that share is established here, and the label is not yet set.
+cr2_eligible_share: 1.0   # upper bound, set on the CR2 row in the explorer and by CLI flag
 # Hypothetical share available in each partly occupied, occupied or crowded row.
 intolerance_share: 0.15
 
