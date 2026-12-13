@@ -1,30 +1,54 @@
-"""WT1 in tumor and normal on ONE pipeline (UCSC Xena TOIL: TCGA + GTEx reprocessed identically)."""
-import json, numpy as np, xenaPython as xena
+"""Download WT1 and decoded sample annotations from the public UCSC Xena Toil hub.
+
+Run from a working directory, then run responder_gate.py and toil_ratios.py there.
+The server returns the expression matrix sample IDs and their WT1 values together.
+"""
+import csv
+import gzip
+import io
+import json
+import math
+from pathlib import Path
+from urllib.parse import quote
+from urllib.request import urlopen
+
 HUB = "https://toil.xenahubs.net"
-EXPR = "TcgaTargetGtex_RSEM_Hugo_norm_count"   # log2(norm_count+1)
+EXPR = "TcgaTargetGtex_RSEM_Hugo_norm_count"
 PHEN = "TcgaTargetGTEX_phenotype.txt"
+fields = ["primary disease or tissue", "_sample_type", "_study"]
 
-samples = xena.dataset_samples(HUB, EXPR, None)
-print(f"samples in TOIL expression matrix: {len(samples):,}")
+# Xena's datasetSamples query and a one-gene fetch using the same sample order.
+query = f"""(let [samples (map :value (query {{
+    :select [:value] :from [:dataset]
+    :join [:field [:= :dataset.id :dataset_id] :code [:= :field.id :field_id]]
+    :where [:and [:= :dataset.name "{EXPR}"] [:= :field.name "sampleID"]]
+}}))] [samples (fetch [{{:table "{EXPR}" :columns ["WT1"] :samples samples}}])])"""
+with urlopen(f"{HUB}/data/{quote(query, safe='')}", timeout=90) as response:
+    samples, (values,) = json.load(response)
+if len(values) != len(samples) or len(set(samples)) != len(samples):
+    raise ValueError("Unexpected sample IDs or WT1 row length")
 
-vals = {}
-CH = 4000
-for i in range(0, len(samples), CH):
-    chunk = samples[i:i+CH]
-    r = xena.dataset_probe_values(HUB, EXPR, chunk, ["WT1"])[1][0]
-    for s, v in zip(chunk, r):
-        try: f = float(v)
-        except (TypeError, ValueError): continue
-        if not np.isnan(f): vals[s] = f
-    print(f"  fetched {min(i+CH,len(samples)):,}/{len(samples):,}", flush=True)
-print(f"WT1 values: {len(vals):,}")
+with urlopen(f"{HUB}/download/{PHEN}.gz", timeout=90) as response:
+    with gzip.GzipFile(fileobj=response) as gz:
+        annotations = {
+            row["sample"]: {f: row[f] for f in fields}
+            for row in csv.DictReader(io.TextIOWrapper(gz, encoding="latin-1"), delimiter="\t")
+        }
 
-fields = xena.dataset_field_examples(HUB, PHEN, 50)
-print("phenotype fields:", fields)
-want = [f for f in fields if any(k in f.lower() for k in
-        ("sample_type","primary_site","study","primary disease","detailed_category"))]
-print("using:", want)
-ph = xena.dataset_fetch(HUB, PHEN, list(vals), want)
-meta = {s: dict(zip(want, col)) for s, col in zip(list(vals), zip(*ph))}
-json.dump({"expr": vals, "meta": meta, "fields": want}, open("toil_wt1_raw.json", "w"))
-print("wrote toil_wt1_raw.json")
+
+
+def as_number(v):
+    """WT1 value as a float, or None if missing, non-numeric or NaN."""
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(x) else x
+
+
+numeric = {s: as_number(v) for s, v in zip(samples, values) if s in annotations}
+expr = {s: x for s, x in numeric.items() if x is not None}
+meta = {s: annotations[s] for s in expr}
+Path("toil_wt1_raw.json").write_text(json.dumps({"expr": expr, "meta": meta, "fields": fields,
+                                                  "phenotype_encoding": "text"}))
+print(f"Wrote {len(expr):,} annotated WT1 measurements")

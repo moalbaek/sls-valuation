@@ -2,7 +2,7 @@
 import json, numpy as np, pandas as pd
 
 d = json.load(open("toil_wt1_raw.json"))
-codes = json.load(open("toil_codes.json"))
+codes = {} if d.get("phenotype_encoding") == "text" else json.load(open("toil_codes.json"))
 expr, meta, fields = d["expr"], d["meta"], d["fields"]
 
 
@@ -34,8 +34,8 @@ adjn = df[(df.study == "TCGA") & (df.sample_type == "Solid Tissue Normal")]
 print(f"TCGA primary tumors {len(tum):,} | TCGA adjacent normals {len(adjn):,} "
       f"| GTEx normals {len(gtex):,}")
 
-AML_MED = float(np.median(tum[tum[DIS].fillna("").str.contains("Acute Myeloid", case=False)].wt1))
-print(f"AML median WT1 (the gate), log2 scale: {AML_MED:.2f}\n")
+AML_MED = float(np.median(tum[tum[DIS].fillna("").str.startswith("Acute Myeloid")].wt1))
+print(f"AML median WT1 (selected-subset threshold), log2 scale: {AML_MED:.2f}\n")
 
 PAIRS = {
     "AML": ("Acute Myeloid", "Whole Blood"),
@@ -55,18 +55,26 @@ def med(x):
     return float(np.median(x.wt1)) if len(x) else np.nan
 
 
+# On the log2(count+1) scale, a difference of medians gives a ratio
+# of shifted counts. For fold change use medians of the back-transformed samples.
+def linear_median(frame):
+    return float(np.median(np.exp2(frame.wt1) - 1)) if len(frame) else np.nan
+
+
 out = []
 for name, (tf, gf) in PAIRS.items():
-    t = tum[tum[DIS].fillna("").str.contains(tf, case=False)]
+    t = tum[tum[DIS].fillna("").str.startswith(tf)]
     g = gtex[gtex[DIS].fillna("").str.contains(gf, case=False)] if gf else df.iloc[0:0]
-    a = adjn[adjn[DIS].fillna("").str.contains(tf, case=False)]
+    a = adjn[adjn[DIS].fillna("").str.startswith(tf)]
     sel = t[t.wt1 >= AML_MED]
-    out.append(dict(indication=name, n_tum=len(t), tum=med(t), n_gtex=len(g), normal=med(g),
-                    n_adj=len(a), adj=med(a), n_sel=len(sel), selected=med(sel)))
+    normal_linear = linear_median(g)
+    denominator = normal_linear if normal_linear > 0 else np.nan
+    out.append(dict(indication=name, n_tum=len(t), tum=med(t), n_gtex=len(g),
+                    normal=med(g), n_adj=len(a), adj=med(a), n_sel=len(sel),
+                    selected=med(sel), fold_median=linear_median(t) / denominator,
+                    fold_selected=linear_median(sel) / denominator))
 
 r = pd.DataFrame(out)
-r["fold_median"] = 2 ** (r.tum - r.normal)
-r["fold_selected"] = 2 ** (r.selected - r.normal)
 r["pct_selected"] = 100 * r.n_sel / r.n_tum
 
 pd.set_option("display.width", 230)

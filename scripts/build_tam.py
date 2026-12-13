@@ -23,16 +23,20 @@ def main() -> int:
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--asset", default="gps")
     p.add_argument("--responder-rate", type=float, default=None,
-                   help="override the asset's biomarker responder rate, 0-1")
+                   help="assumed AML gate fraction (GPS lookup: 0.40 to 0.99)")
+    p.add_argument("--cr2-eligible-share", type=float, default=None,
+                   help="fraction of CR2 patients meeting the transplant restriction (0–1)")
     p.add_argument("--intolerance-share", type=float, default=None,
                    help="share of an occupied setting that cannot take the incumbent")
     p.add_argument("--ignore-caps", action="store_true",
-                   help="dose until relapse everywhere, removing protocol caps")
+                   help="remove scenario caps within the modeled schedule horizon")
     p.add_argument("--no-escape-discount", action="store_true")
     p.add_argument("--outdir", type=Path, default=ROOT / "outputs")
     args = p.parse_args()
 
     overrides = {}
+    if args.cr2_eligible_share is not None:
+        overrides["cr2_eligible_share"] = args.cr2_eligible_share
     if args.intolerance_share is not None:
         overrides["intolerance_share"] = args.intolerance_share
     if args.ignore_caps:
@@ -40,7 +44,10 @@ def main() -> int:
     if args.no_escape_discount:
         overrides["apply_escape_discount"] = False
 
-    scenario = load_scenario(args.asset, responder_rate=args.responder_rate, **overrides)
+    try:
+        scenario = load_scenario(args.asset, responder_rate=args.responder_rate, **overrides)
+    except ValueError as exc:
+        p.error(str(exc))
     portfolio = Portfolio(scenario=scenario, indications=load_indications(args.asset))
 
     args.outdir.mkdir(parents=True, exist_ok=True)
@@ -52,6 +59,7 @@ def main() -> int:
         "gate": scenario.gate.describe(),
         "price_per_dose": scenario.schedule.price_per_dose,
         "doses_year1": scenario.schedule.doses_in_year(1),
+        "cr2_eligible_share": scenario.cr2_eligible_share,
         "intolerance_share": scenario.intolerance_share,
         "lines": [l.as_row() for l in portfolio.lines],
         "totals": portfolio.totals(),

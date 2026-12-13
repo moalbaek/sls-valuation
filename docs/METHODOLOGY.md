@@ -1,156 +1,48 @@
 # Methodology
 
-How every number in the model is derived, in the order the engine computes them.
+## What the unit represents
 
-## 1. Incidence
+For each setting, multiply annual new cases by the share reaching the setting, any additional eligibility restriction, the share above the hypothetical WT1 gate, and expected gross revenue per course. One year's incident entries are valued over their treatment courses. The result can also be interpreted as annual gross sales at theoretical steady state with constant inflow, duration, price and 100% uptake. It takes multiple years to reach that state. AML patients can enter multiple successive settings. The portfolio count therefore measures **setting entries**, with possible repeat individuals and uncertain feasibility of repeat GPS treatment.
 
-US and EU5 annual incidence per indication, held in `data/indications/gps.yaml`.
+## Incidence and eligibility
 
-AML is the best-sourced: 21,000 US and 16,000 EU5, from the SELLAS corporate deck citing
-GlobalData. The rest are standard published epidemiology and have not been individually
-re-verified. Uterine carcinosarcoma was derived from an age-adjusted rate of 1.36 per
-100,000 women (USCS 2017) applied to the US female population.
+The [input audit](DATA_SOURCES.md) gives geography, year, site, histology conversions and source limitations. The YAML records each scenario fraction. The adult AML base uses legacy sponsor forecasts. The breast, ovarian, uterine, kidney and mesothelioma rows use comparable GLOBOCAN 2024 incidence estimates across regions.
 
-## 2. Share reaching the low-disease-burden setting
+The CR2 funnel starts with 37,000 adult AML cases × 13.5% = 4,995 entries. The trial required inability to undergo allo-SCT at enrollment, including patient preference or lack of a suitable donor. Prior transplant was possible under specified conditions. The 13.5% estimate covers CR2 generally. Change the **CR2 transplant-ineligible share** in the explorer or use `--cr2-eligible-share` in the CLI. At unchanged assumptions for the other inputs:
 
-The setting matters more than the disease. GPS is not for active advanced cancer: REGAL
-treated patients already in remission, to stop recurrence. Therapeutic cancer vaccines
-have a consistent record of failing against bulky disease because they need months to
-build a response and the tumor does not wait. So every candidate indication had to be
-checked for whether an analogous low-burden setting exists at all.
+| Share meeting the transplant restriction | Entries before WT1 gate | Gross CR2 TAM | After 10% escape assumption |
+|---:|---:|---:|---:|
+| 25% | 1,249 | $187M | $168M |
+| 50% | 2,498 | $373M | $336M |
+| 75% | 3,746 | $560M | $504M |
+| 100% (default upper bound on this factor) | 4,995 | $746M | $671M |
 
-| Indication | Share | Basis |
-|---|---|---|
-| AML CR2 | 13.5% | Kurosawa 2010 via the SELLAS deck: CR2 is 12-15% of AML |
-| AML post-transplant | 18% | estimate from the same funnel |
-| AML CR1 | 30% | CR1 is 50-55%; non-transplant maintenance-eligible is a subset |
-| Ovarian | 56% | ~75% present advanced x ~75% achieving CR/PR to platinum |
-| Mesothelioma | 13% | ~15% reach surgery x 85% achieving macroscopic complete resection |
-| MDS post-transplant | 12% | estimate, not separately sourced |
-| ALL post-transplant | 15% | estimate, not separately sourced |
-| Uterine carcinosarcoma | 50% | stage I-II share |
-| Endometrial | 20% | high-risk share |
-| Sarcoma | 60% | resectable share |
-| Breast | 25% | high relapse risk share |
-| Renal | 17% | high-risk M0 plus resected M1, per the KEYNOTE-564 population |
+The scenarios also omit other trial screens, including age/fitness, therapy history and time from remission. No regulator has established a commercial GPS label in these sources. [Trial design and eligibility](https://pmc.ncbi.nlm.nih.gov/articles/PMC11760237/) · [REGAL result and regulatory plans](https://www.sec.gov/Archives/edgar/data/1390478/000110465926128825/tm2629947d1_ex99-1.htm)
 
-The mesothelioma 15% surgical rate and the MDS 12% transplant rate are the weakest inputs
-in the whole model. Both lines are small, so the error does not propagate far.
+## WT1 gate
 
-## 3. The biomarker gate
+Set R to the assumed share of the TCGA AML reference cohort above a threshold. Take its (100 − 100R)th percentile and count samples in each other tumor cohort at or above the same value. At R = 0.80, the log2 threshold is 6.873 and 79.77% of 173 AML samples qualify. The small difference arises from the finite sample. This checks the calculation. An overall-survival hazard ratio cannot identify the proportion of individuals who benefited, a predictive WT1 threshold, or a clinical companion diagnostic.
 
-REGAL enrolled **without** selecting on WT1. That is the fact the gate is built on.
+The amended REGAL protocol allowed any WT1 expression after an initial requirement for the first 20 patients. In the small phase 2 CR1 study, all patients had WT1-positive disease and 9/14 tested had an immune response in at least one assay. That measures immunogenicity among tested patients. Transferring bulk primary-tumor expression to minimal residual disease, other stages or other cancers is an additional assumption. MDS and ALL have a prevalence-based bridge. The model calculates no HLA gate and applies no tumor-to-normal expression filter. [Design paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC11760237/) · [Phase 2](https://pubmed.ncbi.nlm.nih.gov/29386195/) · [WT1 analysis](WT1_BIOLOGY.md)
 
-If a fraction R of unselected AML CR2 patients benefit, then the WT1 level at which GPS
-works is the (100−R)th percentile of the AML distribution. Set the gate there and ask what
-share of every other indication's tumors clear it.
+## Dose, duration and price
 
-At R = 80% the gate is the 20th percentile of AML, log2 6.87 on the TOIL scale.
+The model uses REGAL's induction and booster schedule through week 52, every two months in year two and every three months thereafter while in remission. With 52 weeks per model year, week 52 starts year two. Each treatment window is half-open: count a scheduled dose at time t when 0 ≤ t < cap. This gives 14 doses in year one, 6 in year two and 4 in year three for someone who remains on therapy. A hypothetical $175,000 first year therefore implies $12,500 per dose. The model applies the same assumed USD price in both regions. [Registry, detailed description](https://clinicaltrials.gov/study/NCT04229979)
 
-`data/reference/wt1_gate_lookup.csv` tabulates this for R from 40% to 99%, computed from
-9,358 TCGA primary tumors on the UCSC Xena TOIL pipeline. **The self-consistency check is
-that AML's own share comes back equal to R**, which `test_gate_is_self_consistent_in_the_reference_indication`
-enforces to within 1.2 percentage points.
+Each scheduled dose is weighted by the probability of remaining on treatment. Eleven rows use exponential survival with a supplied median or landmark. ALL uses a mixture curve: P(t) = c + (1 − c) × 2^(−t/m). Approximating its plateau c by 10-year PFS (0.309) and setting P(10.5 months) = 0.5 gives m = 5.66003 months. This retains nonrelapse deaths as events. The historical adult transplant cohort is an imperfect proxy for the mixed ALL row. Other toxicity, discontinuation, death or background treatment can also make relapse-based curves overstate paid doses. [ALL cohort](https://pmc.ncbi.nlm.nih.gov/articles/PMC8266681/)
 
-MDS and ALL are not in TCGA. They are bridged off AML using pooled WT1 overexpression
-prevalence from a 2026 meta-analysis of 66 studies and 14,383 patients: AML 66.31%,
-MDS 66.70%, ALL 73.95%. So MDS tracks AML almost exactly and ALL sits about 12% above it.
+GPS treatment caps in expansion indications are hypothetical reimbursement or protocol scenarios. Comparator trial durations provide precedents, without identifying why a future GPS regimen would stop. Removing the setting caps raises gross TAM from $18.60B to $25.76B within the **ten-year model horizon**, including changes to capped transplant rows.
 
-**R is an assumption.** REGAL has not published a responder or immune-response rate, and
-as the disclosure audit notes, the immune-response endpoint appears in the SELLAS deck but
-not in the ClinicalTrials.gov secondary outcomes. The nearest published anchor is the
-phase 2 AML trial's 9 of 14 tested patients (64%) with an immune response in at least one
-assay.
+## Escape and commercial access
 
-### The gate is not the only filter
+For each setting the engine multiplies gross TAM by (1 − escape discount). LILAC's primary/metastatic tumor alterations and class II downregulation in AML sampled at post-transplant relapse inform biological sensitivity scenarios. Neither measures vaccine failure in remission. Single-allele loss can leave other presentation routes intact. The default 10%, 25% and 50% discounts are assumptions. Applying an escape discount on top of a response-derived estimate could count a mechanism twice, another reason to treat the WT1 gate solely as an expression scenario. [LILAC](https://www.nature.com/articles/s41588-023-01367-1) · [AML relapse](https://doi.org/10.1056/NEJMoa1808777)
 
-The gate asks whether there is enough WT1 in **absolute** terms. It does not ask whether
-there is enough **relative to the patient's own normal tissue**. Those diverge at
-permissive settings: at R = 80%, half of endometrial tumors clear the absolute gate while
-still expressing less WT1 than normal endometrium. See [WT1_BIOLOGY.md](WT1_BIOLOGY.md).
+The “uncontested” calculation retains all post-escape value in rows classified open and a user-set share (15% by default) in every other row, including partly occupied ones. Open describes a modeling classification: patients may still receive observation, off-label therapy, or other relevant care. Subgroup-specific US and EU5 options vary. The [comparator discontinuation rates](DATA_SOURCES.md#trials-competition-and-duration) help stress-test the input. They do not measure switchable share.
 
-## 4. Revenue per patient
+## Regional price sensitivity
 
-Not an annual price. The REGAL protocol doses **until relapse**, and the schedule tapers
-steeply: 14 doses in year one, 6 in year two, then 4 a year. Price per dose is the $175k
-year-one anchor divided by the 14 year-one doses, so $12,500.
+The default $18.60B gross comprises $9.39B in the US and $9.21B in EU5 at identical prices. Holding US price and all patient inputs fixed, a hypothetical EU5 price at 75% of the US price gives $16.30B combined. At 50% it gives $14.00B. These sensitivities use regional incidence weights for each setting. A regional price ratio is not an observed GPS price.
 
-Expected doses sum the schedule weighted by the probability of still being on therapy.
-Two survival shapes:
+## From TAM to valuation
 
-**Exponential** — constant hazard, everyone eventually relapses. Fine for AML CR2.
-
-**Cure fraction** — a share never relapses and the hazard plateaus. This is the real shape
-after allogeneic transplant and in adjuvant solid tumors. An exponential fitted to a
-landmark understates long-run dosing badly here because it keeps declining while reality
-flattens. For post-transplant AML the two models agree within 2% when capped at 3 years
-and diverge to $242,625 versus $436,475 when uncapped.
-
-### Treatment caps
-
-The cap is **economic, not clinical**, and the model labels it that way.
-
-The caps on the comparators exist largely because of cumulative toxicity: abemaciclib 2
-years in monarchE, pembrolizumab 17 cycles in KEYNOTE-564, niraparib 3 years in PRIMA.
-That reason does not transfer to GPS, whose toxicity is grade 1/2 injection-site reactions
-and whose own protocol is uncapped. What replaces it is payer pressure: at $12,500 a dose
-and 4 doses a year, indefinite GPS runs about $50k a year forever, and in adjuvant breast
-roughly 80% of high-risk patients never relapse.
-
-Removing caps everywhere takes headline TAM from $23.2B to $30.2B. The entire difference
-sits in four adjuvant solid rows, because the hematology settings are already uncapped.
-
-The net effect of per-indication duration is small: revenue per patient spans only
-$169,653 to $233,382 across twelve indications, because short-RFS-uncapped and
-long-RFS-capped settings land in the same place.
-
-## 5. Antigen-escape discount
-
-For a vaccine, loss of antigen presentation is close to a kill switch.
-
-Pan-cancer genetic immune escape runs 24-26% and HLA-I loss of heterozygosity alone 17-18%
-(Nature Genetics 2023, LILAC, 6,319 samples). The model applies **25% to solid tumors**,
-using the broader genetic-immune-escape figure rather than LOH alone, because B2M and
-antigen-presentation machinery defects block presentation just as effectively.
-
-Exceptions: **renal 50%**, because kidney shows the highest escape rates in that study
-(chromophobe 74%, almost entirely HLA-I LOH); **AML CR1 and CR2 10%**, because
-hematological malignancies in remission are a different setting, though note that ovarian
-and AML were both excluded from HLA typing in the TCGA-based work for insufficient class I
-coverage, so those two discounts are assumptions rather than measurements.
-
-Post-transplant settings take 25%, driven by HLA loss at relapse running 23% after
-haploidentical, 12% after mismatched unrelated and 4% after matched unrelated transplant.
-A sharper concern there: **HLA class II downregulation occurs in 30-50% of post-transplant
-AML relapses**, and GPS's responders are predominantly CD4, which is class II restricted.
-
-Those rates are measured **at relapse**, so they are escape mechanisms already selected for
-by donor T-cell pressure. A vaccine given in remission acts before that selection, which
-argues the discount is too harsh. But vaccine pressure may itself select for that escape,
-which argues it is self-fulfilling.
-
-## 6. Competitive carve-out
-
-Competition is a four-level enum: open, partly occupied, occupied, crowded.
-
-Open settings keep their full post-escape value. The rest keep only the share of patients
-who **cannot tolerate the incumbent** and are therefore uncontested rather than
-competitive. Default 15%.
-
-This is modelled as a carve-out rather than a vague share uplift because the argument is
-specific: maintenance patients are in remission and feel well, and the incumbents are
-myelosuppressive or otherwise hard to take, while GPS is not. The 15% is an estimate, not
-a sourced discontinuation rate, and is the weakest assumption in the model. Real
-discontinuation-for-toxicity rates exist for Onureg, the PARP inhibitors, abemaciclib and
-adjuvant pembrolizumab, and replacing the blanket figure with per-row rates is the obvious
-next improvement.
-
-Note that the clean safety record is for GPS as **monotherapy**. The ovarian and
-mesothelioma programmes run GPS with a checkpoint inhibitor and that profile does not
-transfer.
-
-## 7. What is deliberately absent
-
-No probability of success. No time discounting. No launch timing. No peak share. No
-pricing erosion. No exclusivity modeling. Converting this into an rNPV is the next layer
-and is not attempted here.
+A valuation would need indication-specific development and approval probabilities, timelines, uptake, geographic net prices, treatment costs and margins, patent life, royalties and discounting. Large gross TAM for a hypothetical expansion contributes no automatic revenue or equity value.

@@ -63,6 +63,7 @@ def load_scenario(asset: str, responder_rate: float | None = None,
     kwargs = dict(
         asset=spec["name"],
         schedule=_schedule(spec["schedule"]),
+        cr2_eligible_share=spec.get("cr2_eligible_share", 1.0),
         gate=_gate(spec["gate"], responder_rate),
         intolerance_share=spec.get("intolerance_share", 0.15),
     )
@@ -88,6 +89,7 @@ def load_indications(asset: str) -> list[Indication]:
             benchmark=item.get("benchmark", ""),
             escape_discount=item.get("escape_discount", 0.0),
             confidence=item.get("confidence", "unrated"),
+            apply_cr2_eligibility=item.get("apply_cr2_eligibility", False),
             notes=item.get("notes", ""),
         ))
     return out

@@ -4,10 +4,9 @@ Scripts and outputs: [`analysis/hla/`](../analysis/hla/)
 
 ## Identifying the peptides
 
-The secondary literature names the four GPS peptides but never prints their sequences.
-`analysis/hla/gps_peptides.py` derives them from UniProt P19544 (canonical WT1, 449 aa)
-and cross-checks each against an IEDB record whose cited references are the
-galinpepimut-S trial papers.
+The MSK clinical protocol prints all four administered sequences, which match the table
+below. The local script also verifies them against its WT1 reference string. The primary
+protocol provides a direct check on peptide identity. [Protocol, p. 6](https://cdn.clinicaltrials.gov/large-docs/37/NCT01827137/Prot_SAP_000.pdf#page=6)
 
 The numbering is self-validating: P19544 residues 126-134 are RMFPNAPYL, the canonical WT1
 class I epitope.
@@ -19,19 +18,20 @@ class I epitope.
 | WT1-331 long | `PGCNKRYFKLSHLQMHSRKHTG` | 328-349 | native, class II | 2187755 |
 | WT1-427 long | `RSDELVRHHNMHQRNMTKL` | 427-445 | native, class II | 2187797 |
 
-The module asserts that both heteroclitic substitutions revert cleanly to native WT1.
+The module checks the two modified peptides against their native WT1 windows.
 Run it to re-verify rather than trusting the transcription.
 
 One oddity: the peptide named "331 long" actually spans 328-349. "427 long" matches
 exactly. The 22-aa length and the GPS citations both match, so the nomenclature is loose
 rather than the identification being wrong.
 
-## Does the heteroclitic design work?
+## Predicted affinity
 
-Yes, modestly. HLA-A\*02:01 binding goes from 11.1 nM for native RMFPNAPYL to 5.5 nM for
-the YMFPNAPYL analog, a 2.03x gain, with a median of 2.05x across eight common A\*02
-alleles. That independently corroborates the MSK design rationale rather than taking it on
-faith.
+The stored MHCflurry predictions for HLA-A\*02:01 are 11.1 nM for the native peptide
+and 5.5 nM for the analog. The ratio is 2.03 on this allele. Across the **seven**
+A\*02 strong binders in the [paired output](../analysis/hla/crossreactivity_check.csv), the
+median ratio is 2.07. These are model outputs, with no measured binding or clinical
+response in this calculation.
 
 ## Class I population coverage
 
@@ -41,7 +41,7 @@ class I allele in the IEDB frequency data using MHCflurry 2.5: 379,042 predictio
 
 ![Class I coverage](figures/gps_class1_coverage.png)
 
-**13 of 124 common HLA-A/B alleles present WT1-A1 strongly (≤50 nM).** Seven are A\*02
+**13 of 124 common HLA-A/B alleles meet both WT1-A1 cutoffs (predicted affinity ≤50 nM and rank ≤0.5%).** Seven are A\*02
 family. Six are not: **A\*32:01 and five B\*15 members** (B\*15:02, :03, :10, :18, :25).
 
 That matters because B\*15 and A\*32 are common precisely where A\*02 is rare. Predicted
@@ -49,8 +49,7 @@ CD8 coverage therefore flattens to **45-57% across almost every ancestry**, inst
 tracking A\*02:01 carriage, which ranges from 11.5% in South Asia to 48.4% in Europe.
 Oceania is the sole outlier at 25%.
 
-So the narrow bear case — "GPS is an A\*02:01 vaccine, so it can only work in half of
-European patients and far fewer elsewhere" — is not supported by the binding data.
+These are modeled carrier fractions. Whether any given allele supports a clinical response remains an empirical question.
 
 ## The two-leg test
 
@@ -58,7 +57,7 @@ A heteroclitic vaccine needs both legs: the analog must prime, **and** the patie
 must also present the **native** epitope on blasts. If an allele presents the analog but
 not the native, you prime T cells against something the tumor never displays.
 
-`analysis/hla/crossreact.py`: all 13 alleles pass both legs. A\*32:01 and B\*15:03 actually
+`analysis/hla/crossreact.py`: all 13 meet the analog cutoff and a separate, more permissive native affinity cutoff of 500 nM. These predictions do not demonstrate T-cell cross-recognition. A\*32:01 and B\*15:03 actually
 bind the native slightly better than the analog.
 
 ## Three methodological traps
@@ -66,28 +65,16 @@ bind the native slightly better than the analog.
 Each of these produced a wrong answer before being caught, and each would catch anyone
 repeating the analysis:
 
-1. **Percentile rank is a per-allele rank.** About 2% of *any* peptide set passes a 2%
-   threshold for *every* allele, so "allele is hit by some window" is near-tautological and
-   coverage saturates at 100%. Absolute affinity thresholds are required alongside it.
-2. **Sweeping all 2,399 alleles in the frequency table** lets the pan-allele predictor
-   extrapolate onto thousands of rare variants, saturating coverage again. The panel must
-   be restricted to alleles reaching ≥1% frequency somewhere.
-3. **HLA-E and HLA-G are in the frequency tables** but are non-classical and do not present
-   conventional peptides to CD8 T cells. They must be excluded.
+1. Ranks depend on an allele-specific background distribution. A fixed percentage of an arbitrary candidate set need not pass. Report absolute affinity and rank thresholds together.
+2. The scoring sweep and the frequency filter are separate. The final A/B panel retained alleles reaching 1% in at least one of eight reference populations.
+3. The person-level calculation assumes Hardy–Weinberg equilibrium within loci and independence across loci. Linkage disequilibrium, ancestry sampling and incomplete coverage of rare alleles can affect estimates.
 
-HLA-C is reported as a sensitivity column only. Including it pushes coverage to ~99%, which
-is not credible: MHCflurry has thin HLA-C training data and HLA-C surface expression is
-roughly an order of magnitude lower than A/B.
+For the worldwide frequency group the strict single-peptide A/B estimate is 55.9%, the
+moderate A/B estimate is 94.6%, and the strict A/B/C sensitivity is 99.6%. These results
+depend on the allele panel, binding thresholds and peptide under test. Class II, processing,
+tumor presentation and functional response are unmeasured. The strict estimate cannot
+bound clinical CD8 responses to the full product. [Coverage table](../analysis/hla/gps_class1_population_coverage.csv)
 
-## What this does not establish
-
-Binding is necessary and nowhere near sufficient. WT1 is a self-antigen and central
-tolerance is the dominant obstacle; binding prediction is silent on it. Treat 45-57% as a
-ceiling on the CD8 arm, not an expected response rate.
-
-Class II was not assessed. MHCflurry is class I only, and the CD4 arm carries the two
-native long peptides, which the IEDB records show as DR-restricted. DR binding is more
-promiscuous, so CD4 coverage is probably broader — but that is an inference, not a result.
 
 ## Why this is not in the TAM model
 

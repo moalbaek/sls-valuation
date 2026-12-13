@@ -26,14 +26,17 @@ def to_markdown(portfolio: Portfolio, path: Path | None = None) -> str:
     lines = sorted(portfolio.lines, key=lambda l: -l.tam_after_escape)
     t = portfolio.totals()
 
+    cr2_line = ([f"- CR2 share meeting transplant restriction: {sc.cr2_eligible_share:.0%}"]
+                if any(l.indication.apply_cr2_eligibility for l in lines) else [])
     out = [
         f"# {sc.asset} — addressable market",
         "",
         f"- Biomarker gate: {sc.gate.describe()}",
+        *cr2_line,
         f"- Price per dose: ${sc.schedule.price_per_dose:,.0f} "
         f"({sc.schedule.doses_in_year(1)} doses in year 1, "
         f"{sc.schedule.doses_in_year(2)} in year 2, {sc.schedule.doses_in_year(3)} in year 3)",
-        f"- Intolerance carve-out in occupied settings: {sc.intolerance_share:.0%}",
+        f"- Intolerance carve-out in non-open settings: {sc.intolerance_share:.0%}",
         f"- Antigen-escape discount applied: {sc.apply_escape_discount}",
         f"- Treatment caps ignored: {sc.ignore_caps}",
         "",
@@ -64,7 +67,7 @@ def to_markdown(portfolio: Portfolio, path: Path | None = None) -> str:
         "",
         "## Totals",
         "",
-        f"- Patients in setting: {t['patients_in_setting']:,.0f}/yr",
+        f"- Patients in setting: {t['patients_in_setting']:,.0f} setting entries/yr",
         f"- Addressable after gate: {t['addressable']:,.0f}/yr",
         f"- Headline TAM: ${t['tam_musd']:,.0f}M",
         f"- After antigen-escape discount: ${t['tam_after_escape_musd']:,.0f}M",
@@ -74,17 +77,17 @@ def to_markdown(portfolio: Portfolio, path: Path | None = None) -> str:
         "",
     ]
     open_lines = [l for l in lines if l.indication.competition.is_open]
-    out.append(f"- {len(open_lines)} of {len(lines)} indications have no approved competitor")
+    out.append(f"- {len(open_lines)} of {len(lines)} indications are classified as open")
     out.append(f"- Their TAM after escape discount: "
                f"${sum(l.tam_after_escape for l in open_lines)/1e6:,.0f}M")
     out += [
         "",
         "## Caveats",
         "",
-        "This is a gross TAM at 100% market share. It is not a forecast and not an rNPV:",
-        "no probability of success, no time discounting, no launch timing, no competitive",
-        "share. Several funnel fractions are estimates rather than registry data; see the",
-        "`confidence` column in the CSV and the `notes` field in the indication YAML.",
+        "Gross TAM values each incident treatment setting at full uptake and one assumed",
+        "US-dollar price across regions. A person may reach multiple settings. These are",
+        "undiscounted course values. Development risk, market access, adoption, net prices",
+        "and expenses would be needed to estimate sales or equity value.",
         "",
     ]
     text = "\n".join(out)

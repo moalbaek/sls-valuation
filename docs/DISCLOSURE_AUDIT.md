@@ -1,109 +1,25 @@
 # Disclosure audit
 
-What SELLAS says in public materials, checked against primary sources. Included because
-several claims in the TAM model's favor do not survive the check, and a model built only
-on the company's own framing would be worth less than nothing.
+## Adult tissues and the “20+” opportunity
 
-## 1. "WT1 is not expressed in adult tissues"
+Slide 6 of the November 2026 presentation says WT1 is absent from adult tissues and describes potential in over 20 cancers. The sponsor's science page uses the narrower phrase “almost disappears.” HPA classifies WT1 RNA as tissue enhanced (elevated, though short of its stricter “tissue enriched” category) in several normal adult tissues, including endometrium, fallopian tube and ovary, and describes nuclear protein staining in selected tissues. This contradicts the absolute wording on slide 6. Bulk RNA, protein staining, presentation of an epitope and clinical benefit are distinct measurements. The model's cross-tissue RNA comparisons establish neither a local antigen sink nor the safety or efficacy of GPS in expansion populations. [November deck, p. 6](https://s203.q4cdn.com/139585304/files/doc_presentations/2026/Nov/Sellas-Corporate-Overview-November-2026.pdf#page=6) · [Sponsor science page](https://sellaslifesciences.com/science/) · [Human Protein Atlas](https://v24.proteinatlas.org/ENSG00000184937-WT1/tissue)
 
-**Material misstatement.**
+Detectable tumor WT1 is a rationale for investigation. The trial and model each require a specific disease stage, available patients and sufficient therapeutic benefit. The model includes 12 settings across fewer than 12 distinct diseases. Its tissue differentials are descriptive and have no direct arithmetic effect on TAM. [Expression analysis](WT1_BIOLOGY.md)
 
-Variants of this appear across investor materials. The primary data contradict it directly.
-Human Protein Atlas consensus nTPM and GTEx both show substantial constitutive WT1 in:
+## HLA coverage
 
-| Tissue | Level |
-|---|---|
-| Ovary | high |
-| Testis | high |
-| Kidney (podocytes) | moderate-high |
-| Mesothelium (pleura, peritoneum) | moderate |
-| Spleen | moderate |
-| Bone marrow (CD34+ progenitors) | low-moderate |
+Slide 7 describes applicability to about 90% of human HLA types. Allele counts, the proportion of people carrying a predicted binder, and treatment response have different denominators. The repository's strict HLA-A/B single-peptide calculation estimates 55.9% worldwide (24.9% in Oceania). At a more permissive threshold the same A/B calculation gives 94.6% worldwide. Class II was outside that calculation. These estimates cannot independently establish or refute 90% clinical coverage. The alleles, cutoff, class and weighting used for the sponsor figure would allow a like-for-like comparison. [Deck, p. 7](https://s203.q4cdn.com/139585304/files/doc_presentations/2026/Nov/Sellas-Corporate-Overview-November-2026.pdf#page=7) · [Model results](../analysis/hla/gps_class1_population_coverage.csv)
 
-This is textbook WT1 biology, not an obscure finding: WT1 is named for Wilms tumor, a
-paediatric kidney cancer, because of its role in nephron development, and germline WT1 loss
-causes Denys-Drash and Frasier syndromes with renal and gonadal phenotypes.
+## REGAL population, endpoints and safety
 
-**What it does and does not imply.** It does *not* imply GPS is unsafe. REGAL patients have
-kidneys, mesothelium and marrow, and the AE profile was benign. Central tolerance to a
-self-antigen is the likely reason, and it cuts both ways — it is also the main reason the
-immune response may be weaker than the deck implies.
+- REGAL tested maintenance after second or later remission following salvage therapy in patients unable to undergo allo-SCT at entry. Earlier transplantation was permitted in specified circumstances. This differs from preventive maintenance immediately following allo-SCT. The CR2 model explicitly exposes the unknown transplant restriction. [Design paper, eligibility](https://pmc.ncbi.nlm.nih.gov/articles/PMC11760237/)
+- The original protocol required WT1 expression. No screen failures due to absent WT1 were reported among the first 20 enrolled. The protocol was amended to allow any WT1 expression. This experience cannot validate a cross-cancer expression cutoff. [Design paper, §2.1](https://pmc.ncbi.nlm.nih.gov/articles/PMC11760237/)
+- The ClinicalTrials.gov record posted October 1, 2025 lists LFS and OS/LFS landmark rates as secondary outcome measures. The design paper explicitly classifies antigen-specific T-cell response as **exploratory** (§2.2.3). The November 2026 sponsor release includes immune dynamics in its description of secondary endpoints. The reviewed public documents use different classifications. The final protocol/SAP would resolve the hierarchy. None of these materials supplies a REGAL clinical responder fraction. [Registry](https://clinicaltrials.gov/study/NCT04229979) · [Design paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC11760237/) · [SEC exhibit](https://www.sec.gov/Archives/edgar/data/1390478/000110465926128825/tm2629947d1_ex99-1.htm)
+- The sponsor described treatment-related AEs as predominantly grade 1/2, most commonly injection-site reactions, with no new safety signals. The release did not establish zero serious events or future safety in combinations. The reported primary endpoint was OS (HR 0.59, two-sided p=0.035). An HR measures relative event hazard, and gives neither an individual responder fraction nor an absolute mortality reduction. [SEC exhibit](https://www.sec.gov/Archives/edgar/data/1390478/000110465926128825/tm2629947d1_ex99-1.htm)
 
-What it *does* imply is a **local antigen sink**: in tumors sitting next to a
-WT1-expressing normal compartment (mesothelioma against pleura, ovarian against ovary and
-peritoneum), the ratio the model actually cares about is tumor:adjacent-normal, not
-tumor:blood. That is why the model applies a per-indication differential rather than
-treating all WT1-positive tumors as equivalent. See [WT1_BIOLOGY.md](WT1_BIOLOGY.md).
+## Post-transplant hypothesis
 
-A company stating the opposite of a well-documented expression pattern is a governance
-signal independent of the science.
-
-## 2. "GPS covers ~90% of HLA types"
-
-**Unsupported as stated.** The independent binding work in
-[HLA_COVERAGE.md](HLA_COVERAGE.md) puts predicted class I coverage at **45-57%** across
-ancestries, reaching ~99% only if HLA-C is included — which is not defensible given thin
-HLA-C training data and roughly 10x lower HLA-C surface expression.
-
-Class II coverage is plausibly broader (DR binding is promiscuous, and two of the four
-peptides are native long peptides), so a combined figure above 57% is not impossible. But
-no public SELLAS document shows the calculation, the allele panel, or the threshold, and
-~90% cannot be reproduced from the peptide sequences.
-
-## 3. "20+ WT1-expressing cancers"
-
-**Unsupported as a claim about addressable indications.** True in the trivial sense that
-more than 20 tumor types show detectable WT1 mRNA. Not true in the sense the deck implies.
-
-Re-running the pan-cancer comparison on Xena TOIL (one pipeline for TCGA and GTEx, so the
-units are actually comparable) gives **four indications below 1x tumor:normal** — the
-tumor expresses *less* WT1 than the matched normal tissue. See
-[CORRECTIONS.md](CORRECTIONS.md#1-rsem-vs-ntpm).
-
-The model carries 12 indications, not 20+, and five of those are low-confidence.
-
-## 4. REGAL enrolled transplant-ineligible patients only
-
-**Not a misstatement, but routinely omitted.** ClinicalTrials.gov NCT04229979 inclusion
-criterion 6 restricts enrolment to patients **not eligible for allogeneic transplant**.
-
-This matters for the model in both directions:
-
-- The largest single line in a naive TAM build is post-transplant AML maintenance. REGAL
-  says nothing about it. Transplanted patients have a donor immune system, graft-versus-
-  leukaemia effect, and ongoing immunosuppression. Whether a WT1 vaccine adds anything on
-  top is an open question, and the model marks post-transplant lines as inference.
-- Conversely, the REGAL population is relatively unfit, which arguably understates what
-  GPS could do in fitter patients.
-
-The model therefore reports **"REGAL setting alone"** as a separate scenario line
-(~$0.75B) so the gap between what is evidenced and what is extrapolated is visible rather
-than buried.
-
-## 5. Immune-response endpoint
-
-The investor deck references immune response as a trial endpoint. It does **not** appear in
-the ClinicalTrials.gov NCT04229979 secondary outcome measures. It may be exploratory, or
-collected under a separate correlative protocol. Either is normal; the asymmetry between
-the registry and the deck is the point.
-
-## 6. Post-transplant HLA class II downregulation
-
-Not a SELLAS claim, and not disclosed by SELLAS either. Independent literature reports
-**30-50% HLA class II downregulation at post-transplant AML relapse**. GPS's reported
-immune responses are CD4-dominant, and CD4 responses require class II. If the
-post-transplant indication is the growth story, this is a mechanism-level risk that belongs
-in the risk factors and is not there.
-
-## Two questions worth putting to IR
-
-1. **Publish OS or immune response broken out by HLA type.** If the REGAL benefit is
-   concentrated in A\*02:01 carriers, the addressable population is roughly half what the
-   model assumes and the expansion thesis changes shape. If it is flat across HLA, that is
-   the single strongest piece of evidence for the broad-coverage claim, and it already
-   exists in the trial data.
-2. **What is the basis for the ~90% HLA coverage figure** — which alleles, which threshold,
-   class I only or class I plus class II?
+Reduced class II expression was seen at relapse in 17/34 paired post-transplant AML cases. Selection at relapse limits transfer to patients vaccinated in remission. The size of any GPS-specific effect, and whether it differs by HLA or WT1 expression, would require subgroup data with denominators and uncertainty estimates. [Paired study](https://doi.org/10.1056/NEJMoa1808777)
 
 ## Scope and status
 
@@ -111,7 +27,7 @@ in the risk factors and is not there.
 he owns, which cuts against his own position rather than for it, but the interest is
 disclosed either way. See the [README](../README.md) for the full statement.
 
-This file was written by Claude (Anthropic) as part of the work described in the
+The original audit was written by Claude (Anthropic) as part of the work described in the
 [README](../README.md), whose warning applies in full here and matters more on this
 page than anywhere else in the repository.
 
