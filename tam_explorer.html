@@ -127,7 +127,7 @@
   "use strict";
   var DATA = JSON.parse(document.getElementById("slsval-data").textContent);
   var e = React.createElement;
-  var useState = React.useState, useMemo = React.useMemo;
+  var useState = React.useState, useMemo = React.useMemo, useEffect = React.useEffect;
 
   // ---- model, mirroring src/slsval/ exactly -------------------------------
   function survivalAt(s, t) {
@@ -337,7 +337,7 @@
       }));
     }
     var controls = [
-      input("share", "Share reaching setting", { min: 0, max: 1, step: 0.005, fmt: precisePct, origin: source,
+      input("share", "Share reaching setting", { min: 0, max: 1, step: 0.0001, fmt: precisePct, origin: source,
         hint: l.applyCR2Eligibility ? "Before the REGAL label filter." : "" })
     ];
     if (l.applyCR2Eligibility) controls.push(input("cr2EligibleShare", "% of CR2 patients in expected REGAL label",
@@ -415,6 +415,18 @@
     var ex = useState({}), expanded = ex[0], setExpanded = ex[1];
     var so = useState("afterEscape"), sortBy = so[0], setSortBy = so[1];
     var th = useState(document.documentElement.dataset.theme), theme = th[0], setTheme = th[1];
+    var fz = useState(null), frozen = fz[0], setFrozen = fz[1];
+    useEffect(function () {
+      function release() {
+        setFrozen(function (previous) { return previous && previous.by === "pointer" ? null : previous; });
+      }
+      window.addEventListener("pointerup", release);
+      window.addEventListener("pointercancel", release);
+      return function () {
+        window.removeEventListener("pointerup", release);
+        window.removeEventListener("pointercancel", release);
+      };
+    }, []);
 
     var res = useMemo(function () {
       return compute({ responderRate: responderRate, cr2EligibleShare: DATA.cr2EligibleShareDefault,
@@ -460,9 +472,29 @@
       return sortBy === "eligibilityFactor" && !l.applyCR2Eligibility ? -1 : l[sortBy];
     }
     var rows = res.lines.slice().sort(function (a, b) {
+      if (frozen) return frozen.order.indexOf(a.label) - frozen.order.indexOf(b.label);
       var x = sortValue(a), y = sortValue(b);
       return (typeof x === "string") ? x.localeCompare(y) : y - x;
     });
+
+    // Editing a row can change its rank. Re-sorting mid-edit would move the
+    // slider out from under the pointer and end the drag, so the row order is
+    // held while a row slider is dragged (until release) or keyed (until blur).
+    function isRowSlider(target) {
+      return target && target.matches && target.matches(".lineinputs input[type=range]");
+    }
+    function freezeOrder(by) {
+      var order = rows.map(function (l) { return l.label; });
+      setFrozen(function (previous) {
+        return { order: previous ? previous.order : order, by: by };
+      });
+    }
+    function holdOnPointer(ev) { if (isRowSlider(ev.target)) freezeOrder("pointer"); }
+    function holdOnKey(ev) { if (isRowSlider(ev.target)) freezeOrder("key"); }
+    function releaseOnBlur(ev) {
+      if (isRowSlider(ev.target))
+        setFrozen(function (previous) { return previous && previous.by === "key" ? null : previous; });
+    }
     var maxTam = Math.max.apply(null, res.lines.map(function (l) { return l.afterEscape; }));
     var gateLog2 = (DATA.gateLookup[Math.round(responderRate * 100)] || {}).gate_log2;
     var columns = COLS.filter(function (c) { return showInputs || !c.input; });
@@ -571,7 +603,8 @@
       e("p", { className: "tablehelp", id: "table-help" },
         "Read left to right: cases, setting, WT1 gate, treatment value, then market reductions. Scroll sideways for all columns. Select Inputs & math on a row to set that indication's own inputs and see its calculation and sources. • marks a value set for that indication alone."),
       e("div", { className: "tablewrap", role: "region", tabIndex: 0,
-        "aria-labelledby": "indications-title", "aria-describedby": "table-help" },
+        "aria-labelledby": "indications-title", "aria-describedby": "table-help",
+        onPointerDown: holdOnPointer, onKeyDown: holdOnKey, onBlur: releaseOnBlur },
         e("table", { className: "indications-table", "aria-labelledby": "indications-title" },
           e("thead", null, e("tr", null, columns.map(function (c) {
             return e("th", { key: c.id, scope: "col", className: c.id === "label" ? "indication-cell" : c.num ? "num" : "",
