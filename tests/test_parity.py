@@ -87,9 +87,9 @@ def test_higher_responder_rate_never_shrinks_the_gate():
 
 # ------------------------------------------------------------------------ totals
 GOLDEN = {  # at the shipped defaults: 80% responder rate, $175k, 15% intolerance
-    "tam_musd": 18_604,
-    "tam_after_escape_musd": 14_075,
-    "uncontested_musd": 5_116,
+    "tam_musd": 18_518,
+    "tam_after_escape_musd": 14_032,
+    "uncontested_musd": 5_110,
 }
 
 
@@ -170,8 +170,8 @@ def test_footer_rates_are_patient_weighted_not_column_means():
     gate_w = t["addressable"] / t["patients_in_setting"]
     rev_w = t["tam_musd"] * 1e6 / t["addressable"]
 
-    assert gate_w == pytest.approx(0.3728, abs=5e-4)
-    assert rev_w == pytest.approx(201_584, rel=1e-3)
+    assert gate_w == pytest.approx(0.3731, abs=5e-4)
+    assert rev_w == pytest.approx(201_817, rel=1e-3)
 
     # The guarded error: a column mean puts the gate at 66.1% because every setting contributes equally, even though
     # the number of people in each setting differs by orders of magnitude.

@@ -199,7 +199,7 @@ indications:
     label: Renal cell, clear cell
     setting: Adjuvant after nephrectomy, high risk
     incidence: {US: 73601, EU5: 65844}   # kidney, GLOBOCAN 2024
-    share_reaching_setting: 0.119  # ~70% clear cell x assumed 17% high-risk/resected
+    share_reaching_setting: 0.1071  # ~90% RCC x ~70% of RCC clear cell x assumed 17% high-risk/resected
     survival: {kind: exponential, median_months: 36}
     cap_years: 1                   # KEYNOTE-564 dosed 17 cycles, about one year
     competition: occupied
