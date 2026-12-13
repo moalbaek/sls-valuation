@@ -72,10 +72,11 @@ carve-out), across 12 indications in US + EU5:
 | After antigen-escape discount | **$14.08B** |
 | Uncontested | **$5.12B** |
 | Open settings only | **$3.53B** |
-| CR2+ gross, at 100% of the CR2 population covered by the REGAL BLA | **$0.75B** |
+| CR2+ gross, assuming every CR2 patient is in the expected REGAL label | **$0.75B** |
 
 GPS is investigational. The CR2 line uses the sponsor’s broad CR2 funnel and assumes the
-REGAL BLA covers 100% of that CR2 population by default. At 50% coverage it is **$373M gross**
+whole CR2 population falls in the expected REGAL label (not going on to allogeneic
+transplant) by default. At 50% it is **$373M gross**
 and **$336M after escape**. The $6.36B breast and $2.65B ovarian lines are hypothetical expansions.
 
 ## What drives the result
@@ -114,11 +115,11 @@ The explorer is a single self-contained HTML file. It loads React from cdnjs, wh
 the one difference from the Regal_modeling explorer: that one is fully offline, this one
 needs network on first load.
 
-The indication table shows the case counts, setting fractions, REGAL BLA coverage of CR2,
+The indication table shows the case counts, setting fractions, the CR2 share in the REGAL label,
 expected doses, price per dose and applied market reductions alongside the results. Select
 **Inputs & math** on any row to set that indication's own inputs (share reaching the
 setting, WT1 gate scenario, price, escape cut and switch, treatment cap, retained share,
-and on the CR2 row the % of the CR2 population covered by the REGAL BLA) and to see its
+and on the CR2 row the % of CR2 patients in the expected REGAL label) and to see its
 live calculation, yearly dose breakdown, assumptions and source links. The controls at the
 top set every indication you have not edited; edited values are marked • and can be reset
 per input, per row or all at once. Edits are not saved between visits.

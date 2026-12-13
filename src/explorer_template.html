@@ -251,7 +251,7 @@
           e("p", { className: "equation" }, precise(l.incidenceTotal) + " × " + precisePct(l.share) +
             (l.applyCR2Eligibility ? " × " + precisePct(l.eligibilityFactor) : "") + " = " + precise(l.inSetting) + " entries in setting/year"),
           e("p", { className: "note" }, "Share reaching setting: " + precisePct(l.share) + ". " +
-            (l.applyCR2Eligibility ? "Share of the CR2 population covered by the REGAL BLA: " + precisePct(l.eligibilityFactor) + "." : "No REGAL BLA coverage filter applies.")),
+            (l.applyCR2Eligibility ? "CR2 patients in the expected REGAL label: " + precisePct(l.eligibilityFactor) + "." : "No REGAL label filter applies.")),
           e("p", { className: "equation" }, precise(l.inSetting) + " × " + precisePct(l.gate) + " WT1 gate = " + precise(l.addressable) + " addressable entries/year"),
           e("p", { className: "note" }, "The WT1 fraction is an expression scenario, not a measured GPS response rate.")),
         e("section", null,
@@ -334,11 +334,11 @@
     }
     var controls = [
       input("share", "Share reaching setting", { min: 0, max: 1, step: 0.005, fmt: precisePct, origin: source,
-        hint: l.applyCR2Eligibility ? "Before the REGAL BLA coverage filter." : "" })
+        hint: l.applyCR2Eligibility ? "Before the REGAL label filter." : "" })
     ];
-    if (l.applyCR2Eligibility) controls.push(input("cr2EligibleShare", "% of CR2 population covered by REGAL BLA",
+    if (l.applyCR2Eligibility) controls.push(input("cr2EligibleShare", "% of CR2 patients in expected REGAL label",
       { min: 0, max: 1, step: 0.01, fmt: pct, origin: "the default",
-        hint: "REGAL enrolled CR2+ patients unable to undergo allo-SCT. 100% is an upper bound." }));
+        hint: "Patients in second or later remission after salvage therapy who are not going on to an allogeneic transplant (unfit, no donor, or declined), the population REGAL enrolled. The label is not yet set. 100% assumes every CR2 patient qualifies, an upper bound." }));
     controls.push(
       input("responderRate", "AML fraction above WT1 gate", { min: 0.5, max: 0.95, step: 0.01, fmt: pct,
         hint: "Gives " + pct(l.gate) + " above the gate in the " + l.key + " cohort." }),
@@ -383,9 +383,9 @@
   var COLS = [
     { id: "label", t: "Indication" },
     { id: "incidenceTotal", t: "Annual cases", num: 1, f: n0, input: 1, hint: "US + EU5 incidence before any setting or eligibility filters. Shared across the three AML rows; do not sum." },
-    { id: "share", t: "Reach setting", num: 1, f: precisePct, input: 1, edits: ["share"], hint: "Input fraction reaching the modeled treatment setting, before the separate CR2 BLA coverage filter." },
-    { id: "eligibilityFactor", t: "BLA coverage", num: 1, f: pct, input: 1, edits: ["cr2EligibleShare"], hint: "% of the CR2 population covered by the REGAL BLA. REGAL enrolled CR2+ patients unable to undergo allo-SCT. Other rows have no such filter." },
-    { id: "inSetting", t: "In setting", num: 1, f: n0, hint: "Annual cases × share reaching setting × any CR2 BLA coverage filter." },
+    { id: "share", t: "Reach setting", num: 1, f: precisePct, input: 1, edits: ["share"], hint: "Input fraction reaching the modeled treatment setting, before the separate REGAL label filter on the CR2 row." },
+    { id: "eligibilityFactor", t: "In REGAL label", num: 1, f: pct, input: 1, edits: ["cr2EligibleShare"], hint: "% of CR2 patients in the expected REGAL label: those in second or later remission after salvage therapy who are not going on to an allogeneic transplant (unfit, no donor, or declined), the population REGAL enrolled. Other rows have no such filter." },
+    { id: "inSetting", t: "In setting", num: 1, f: n0, hint: "Annual cases × share reaching setting × the REGAL label filter on the CR2 row." },
     { id: "gate", t: "WT1 gate", num: 1, f: pct, edits: ["responderRate"], hint: "Fraction above the assumed WT1 expression threshold. Not a clinical response rate." },
     { id: "addressable", t: "Addressable", num: 1, f: n0, hint: "Entries in setting × WT1 gate fraction, per year. May include repeat individuals across rows." },
     { id: "doses", t: "Expected doses", num: 1, f: function (x) { return x.toFixed(2); }, input: 1, edits: ["ignoreCaps"], hint: "Sum of the probability of remaining on treatment at each scheduled dose, within the effective cap and model horizon." },
@@ -582,7 +582,7 @@
                     "aria-label": (expanded[l.label] ? "Hide inputs and math for " : "Show inputs and math for ") + l.label },
                     expanded[l.label] ? "Hide inputs & math" : "Inputs & math"));
                 if (c.id === "eligibilityFactor" && !l.applyCR2Eligibility)
-                  return e("td", { key: c.id, className: "num", title: "No REGAL BLA coverage filter applies to this setting" }, "n/a");
+                  return e("td", { key: c.id, className: "num", title: "No REGAL label filter applies to this setting" }, "n/a");
                 var v = l[c.id];
                 var cellEdited = (c.edits || []).some(function (k) { return l.settings.edited.indexOf(k) >= 0; });
                 return e("td", { key: c.id, className: (c.num ? "num" : "") + (cellEdited ? " edited" : ""),

@@ -26,7 +26,7 @@ def to_markdown(portfolio: Portfolio, path: Path | None = None) -> str:
     lines = sorted(portfolio.lines, key=lambda l: -l.tam_after_escape)
     t = portfolio.totals()
 
-    cr2_line = ([f"- % of CR2 population covered by REGAL BLA: {sc.cr2_eligible_share:.0%}"]
+    cr2_line = ([f"- % of CR2 patients in expected REGAL label: {sc.cr2_eligible_share:.0%}"]
                 if any(l.indication.apply_cr2_eligibility for l in lines) else [])
     out = [
         f"# {sc.asset} — addressable market",
