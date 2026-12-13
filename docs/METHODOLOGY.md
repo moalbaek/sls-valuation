@@ -31,7 +31,7 @@ The model uses REGAL's induction and booster schedule through week 52, every two
 
 Each scheduled dose is weighted by the probability of remaining on treatment. Eleven rows use exponential survival with a supplied median or landmark. ALL uses a mixture curve: P(t) = c + (1 − c) × 2^(−t/m). Approximating its plateau c by 10-year PFS (0.309) and setting P(10.5 months) = 0.5 gives m = 5.66003 months. This retains nonrelapse deaths as events. The historical adult transplant cohort is an imperfect proxy for the mixed ALL row. Other toxicity, discontinuation, death or background treatment can also make relapse-based curves overstate paid doses. [ALL cohort](https://pmc.ncbi.nlm.nih.gov/articles/PMC8266681/)
 
-GPS treatment caps in expansion indications are hypothetical reimbursement or protocol scenarios. Comparator trial durations provide precedents, without identifying why a future GPS regimen would stop. Removing the setting caps raises gross TAM from $18.52B to $25.58B within the **ten-year model horizon**, including changes to capped transplant rows.
+GPS treatment caps in expansion indications are hypothetical reimbursement or protocol scenarios. Comparator trial durations provide precedents, without identifying why a future GPS regimen would stop. Removing the setting caps raises gross TAM from $18.60B to $25.76B within the **ten-year model horizon**, including changes to capped transplant rows.
 
 ## Escape and commercial access
 
@@ -41,7 +41,7 @@ The “uncontested” calculation retains all post-escape value in rows classifi
 
 ## Regional price sensitivity
 
-The default $18.52B gross comprises $9.34B in the US and $9.17B in EU5 at identical prices. Holding US price and all patient inputs fixed, a hypothetical EU5 price at 75% of the US price gives $16.22B combined. At 50% it gives $13.93B. These sensitivities use regional incidence weights for each setting. A regional price ratio is not an observed GPS price.
+The default $18.60B gross comprises $9.39B in the US and $9.21B in EU5 at identical prices. Holding US price and all patient inputs fixed, a hypothetical EU5 price at 75% of the US price gives $16.30B combined. At 50% it gives $14.00B. These sensitivities use regional incidence weights for each setting. A regional price ratio is not an observed GPS price.
 
 ## From TAM to valuation
 

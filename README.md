@@ -68,9 +68,9 @@ carve-out), across 12 indications in US + EU5:
 
 | | |
 |---|---|
-| Headline TAM | **$18.52B** |
-| After antigen-escape discount | **$14.03B** |
-| Uncontested | **$5.11B** |
+| Headline TAM | **$18.60B** |
+| After antigen-escape discount | **$14.08B** |
+| Uncontested | **$5.12B** |
 | Open settings only | **$3.53B** |
 | CR2+ gross, before any reduction for transplant eligibility | **$0.75B** |
 
@@ -81,7 +81,7 @@ and **$336M after escape**. The $6.36B breast and $2.65B ovarian lines are hypot
 ## What drives the result
 
 - **WT1.** The model applies a chosen TCGA AML percentile to other tumor cohorts. The 80% default is a scenario. REGAL removed the WT1 entry requirement after the first 20 patients, and its OS result does not identify a predictive threshold. [Design paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC11760237/)
-- **Duration and price.** Expected doses reflect a modeled event-free curve and treatment cap. A full initial year contains 14 doses at an assumed $12,500 each in both regions. Removing setting caps gives $25.58B within the ten-year schedule.
+- **Duration and price.** Expected doses reflect a modeled event-free curve and treatment cap. A full initial year contains 14 doses at an assumed $12,500 each in both regions. Removing setting caps gives $25.76B within the ten-year schedule.
 - **Competition.** “Uncontested” retains 100% of post-escape value in open settings and 15% in all others. Discontinuation data in selected comparator populations provide context for that assumption. [Sources and remaining gaps](docs/DATA_SOURCES.md)
 
 ## Layout
