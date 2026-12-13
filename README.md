@@ -30,6 +30,25 @@ without rewriting the engine.
 > **Use at your own risk.** No warranty, express or implied. Nothing here is investment
 > advice, a recommendation to buy or sell any security, or medical advice.
 
+## Disclosure of interest
+
+I am long SELLAS Life Sciences (NASDAQ: SLS) in shares, and have been for over a year,
+which is well before this repository existed. I may add to, trim or exit that position at
+any time, and nothing here will be updated when I do.
+
+That is a conflict and it runs in one direction: this repository sizes an opportunity, and
+a bigger number suits my position. Read it that way. The evidence cutting against me is in
+here on purpose: the four indications that express less WT1 than their matched normal
+tissue, the mechanistic objection to ALL, the MDS figure I could not resolve, and a
+[corrections log](docs/CORRECTIONS.md) that exists because these numbers have been wrong
+repeatedly and in both directions.
+
+I have no relationship with SELLAS, am not compensated by anyone for this work, and none of
+it rests on non-public information. Every input is listed in
+[DATA_SOURCES.md](docs/DATA_SOURCES.md).
+
+This is not investment advice or a recommendation to buy or sell any security.
+
 ## What it computes
 
 ```

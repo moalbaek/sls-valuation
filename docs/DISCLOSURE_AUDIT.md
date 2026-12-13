@@ -107,6 +107,10 @@ in the risk factors and is not there.
 
 ## Scope and status
 
+**The author is long SLS in shares.** This page criticises the disclosures of a company
+he owns, which cuts against his own position rather than for it, but the interest is
+disclosed either way. See the [README](../README.md) for the full statement.
+
 This file was written by Claude (Anthropic) as part of the work described in the
 [README](../README.md), whose warning applies in full here and matters more on this
 page than anywhere else in the repository.
