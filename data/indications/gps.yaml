@@ -21,8 +21,8 @@ indications:
     confidence: medium
     notes: >
       The 13.5% is the midpoint of the sponsor’s CR2 funnel before transplant eligibility.
-      The default assumes every CR2 patient meets the transplant restriction, an upper bound
-      on this factor. The 12-month duration is assumed. The REGAL OS result does not supply LFS.
+      The default assumes the REGAL BLA covers 100% of the CR2 population (every patient
+      unable to undergo allo-SCT), an upper bound on this factor. The 12-month duration is assumed. The REGAL OS result does not supply LFS.
 
   - key: AML
     label: AML, post-transplant

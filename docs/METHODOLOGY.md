@@ -8,9 +8,9 @@ For each setting, multiply annual new cases by the share reaching the setting, a
 
 The [input audit](DATA_SOURCES.md) gives geography, year, site, histology conversions and source limitations. The YAML records each scenario fraction. The adult AML base uses legacy sponsor forecasts. The breast, ovarian, uterine, kidney and mesothelioma rows use comparable GLOBOCAN 2024 incidence estimates across regions.
 
-The CR2 funnel starts with 37,000 adult AML cases × 13.5% = 4,995 entries. The trial required inability to undergo allo-SCT at enrollment, including patient preference or lack of a suitable donor. Prior transplant was possible under specified conditions. The 13.5% estimate covers CR2 generally. Change the **CR2 transplant-ineligible share** in the explorer or use `--cr2-eligible-share` in the CLI. At unchanged assumptions for the other inputs:
+The CR2 funnel starts with 37,000 adult AML cases × 13.5% = 4,995 entries. The trial required inability to undergo allo-SCT at enrollment, including patient preference or lack of a suitable donor. Prior transplant was possible under specified conditions. The 13.5% estimate covers CR2 generally. Set **% of CR2 population covered by REGAL BLA** in the CR2 row's inputs in the explorer, or use `--cr2-eligible-share` in the CLI. At unchanged assumptions for the other inputs:
 
-| Share meeting the transplant restriction | Entries before WT1 gate | Gross CR2 TAM | After 10% escape assumption |
+| % of CR2 population covered by REGAL BLA | Entries before WT1 gate | Gross CR2 TAM | After 10% escape assumption |
 |---:|---:|---:|---:|
 | 25% | 1,249 | $187M | $168M |
 | 50% | 2,498 | $373M | $336M |

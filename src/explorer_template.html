@@ -75,6 +75,21 @@
   .dosewrap{max-width:100%;overflow-x:auto}
   .dose-table th{cursor:default;position:static}
   .calculation .note{font-size:.79rem}
+  .panelhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .panelhead h2{font-size:1rem;margin:0}
+  .panelnote{margin:2px 0 14px}
+  .lineinputs{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:12px 0}
+  .lineinputs-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .lineinputs h4{margin:0}
+  .lineinputs .note{margin-top:4px}
+  .rowcontrols{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px 20px;margin-top:12px}
+  .rowinput-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .rowinput-head label{margin-bottom:5px}
+  .rowinput.is-edited .rowinput-head label{color:var(--accent)}
+  .checkinput .rowinput-head label{display:flex;align-items:center;gap:7px;text-transform:none;letter-spacing:0;font-size:.85rem;color:var(--ink);cursor:pointer}
+  .resetbtn{font-size:.76rem;flex:none}
+  .editmark,.editnote{color:var(--accent)}
+  td.edited{font-weight:600}
   .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:.73rem;font-weight:600;border:1px solid currentColor}
   .open{color:var(--open)} .partly{color:var(--partly)} .occupied{color:var(--occupied)} .crowded{color:var(--crowded)}
   .bars{display:flex;flex-direction:column;gap:6px;margin-top:4px}
@@ -132,23 +147,47 @@
       return Math.abs(c - want) < Math.abs(p - want) ? c : p; }, keys[0]);
     return (tbl[near] && tbl[near][key] != null) ? tbl[near][key] : 0;
   }
+  // Every input an indication can set for itself. The values in cfg are the
+  // all-indications defaults; cfg.perIndication[label] holds that row's edits.
+  var ROW_INPUTS = ["share", "cr2EligibleShare", "responderRate", "yearOnePrice",
+                    "escape", "applyEscape", "ignoreCaps", "intolerance"];
+  function lineDefaults(cfg, i) {
+    return {
+      share: i.share,
+      cr2EligibleShare: cfg.cr2EligibleShare != null ? cfg.cr2EligibleShare : DATA.cr2EligibleShareDefault,
+      responderRate: cfg.responderRate, yearOnePrice: cfg.yearOnePrice,
+      escape: i.escape, applyEscape: cfg.applyEscape,
+      ignoreCaps: cfg.ignoreCaps, intolerance: cfg.intolerance
+    };
+  }
+  function lineSettings(cfg, i) {
+    var own = (cfg.perIndication || {})[i.label] || {}, s = lineDefaults(cfg, i), edited = [];
+    ROW_INPUTS.forEach(function (k) {
+      if (own[k] != null) { s[k] = own[k]; edited.push(k); }
+    });
+    s.edited = edited;
+    return s;
+  }
   function compute(cfg) {
-    var perDose = cfg.yearOnePrice / DATA.dosesYearOne;
     var lines = DATA.indications.map(function (i) {
-      var cap = cfg.ignoreCaps ? null : i.cap;
+      var s = lineSettings(cfg, i);
+      var perDose = s.yearOnePrice / DATA.dosesYearOne;
+      var cap = s.ignoreCaps ? null : i.cap;
       var doses = expectedDoses(DATA.doseMonths, i.survival, cap);
       var rev = doses * perDose;
       var incidenceTotal = i.incidence.US + i.incidence.EU5;
-      var eligibilityFactor = i.applyCR2Eligibility ? cfg.cr2EligibleShare : 1;
-      var inSetting = incidenceTotal * i.share * eligibilityFactor;
-      var gate = gateShare(cfg.responderRate, i.key);
+      var eligibilityFactor = i.applyCR2Eligibility ? s.cr2EligibleShare : 1;
+      var inSetting = incidenceTotal * s.share * eligibilityFactor;
+      var gate = gateShare(s.responderRate, i.key);
       var addressable = inSetting * gate;
       var tam = addressable * rev;
-      var effectiveEscape = cfg.applyEscape ? i.escape : 0;
+      var effectiveEscape = s.applyEscape ? s.escape : 0;
       var afterEscape = tam * (1 - effectiveEscape);
       var isOpen = i.competition === "open";
-      var retainedShare = isOpen ? 1 : cfg.intolerance;
+      var retainedShare = isOpen ? 1 : s.intolerance;
       return Object.assign({}, i, {
+        settings: s, defaults: lineDefaults(cfg, i),
+        share: s.share, escape: s.escape,
         incidenceTotal: incidenceTotal, eligibilityFactor: eligibilityFactor,
         effectiveCapYears: cap, effectiveEscape: effectiveEscape,
         retainedShare: retainedShare, perDose: perDose,
@@ -158,8 +197,9 @@
       });
     });
     var sum = function (f) { return lines.reduce(function (a, l) { return a + f(l); }, 0); };
-    return { lines: lines, perDose: perDose, totals: {
+    return { lines: lines, totals: {
       inSetting: sum(function (l) { return l.inSetting; }),
+      expectedDoses: sum(function (l) { return l.addressable * l.doses; }),
       addressable: sum(function (l) { return l.addressable; }),
       tam: sum(function (l) { return l.tam; }),
       afterEscape: sum(function (l) { return l.afterEscape; }),
@@ -203,6 +243,7 @@
     return e("div", { className: "calculation", id: p.id },
       e("h3", null, l.label + ": calculation"),
       e("p", { className: "note" }, e("strong", null, "Setting: "), l.setting),
+      e(LineInputs, { line: l, id: p.id + "-input", onSet: p.onSet, onReset: p.onReset }),
       e("div", { className: "calcgrid" },
         e("section", null,
           e("h4", null, "1. Population funnel"),
@@ -210,12 +251,12 @@
           e("p", { className: "equation" }, precise(l.incidenceTotal) + " × " + precisePct(l.share) +
             (l.applyCR2Eligibility ? " × " + precisePct(l.eligibilityFactor) : "") + " = " + precise(l.inSetting) + " entries in setting/year"),
           e("p", { className: "note" }, "Share reaching setting: " + precisePct(l.share) + ". " +
-            (l.applyCR2Eligibility ? "CR2 transplant-ineligible share: " + precisePct(l.eligibilityFactor) + "." : "No extra CR2 eligibility filter applies.")),
+            (l.applyCR2Eligibility ? "Share of the CR2 population covered by the REGAL BLA: " + precisePct(l.eligibilityFactor) + "." : "No REGAL BLA coverage filter applies.")),
           e("p", { className: "equation" }, precise(l.inSetting) + " × " + precisePct(l.gate) + " WT1 gate = " + precise(l.addressable) + " addressable entries/year"),
           e("p", { className: "note" }, "The WT1 fraction is an expression scenario, not a measured GPS response rate.")),
         e("section", null,
           e("h4", null, "2. Treatment value"),
-          e("p", { className: "equation" }, usd(p.yearOnePrice) + " ÷ " + DATA.dosesYearOne + " year-one doses = " + preciseUsd(l.perDose) + " per dose"),
+          e("p", { className: "equation" }, usd(l.settings.yearOnePrice) + " ÷ " + DATA.dosesYearOne + " year-one doses = " + preciseUsd(l.perDose) + " per dose"),
           e("p", null, l.survival.kind === "cure"
             ? precisePct(l.survival.cured) + " modeled PFS plateau; remaining group median " + precise(l.survival.median) + " months."
             : "Modeled time-on-treatment median: " + precise(l.survival.median) + " months."),
@@ -226,11 +267,11 @@
           e("h4", null, "3. Market adjustments"),
           e("p", { className: "equation" }, precise(l.addressable) + " × " + preciseUsd(l.revenuePerPatient) + " = " + preciseUsd(l.tam) + " gross TAM"),
           e("p", { className: "equation" }, preciseUsd(l.tam) + " × (1 − " + precisePct(l.effectiveEscape) + ") = " + preciseUsd(l.afterEscape) + " after escape"),
-          e("p", { className: "note" }, p.applyEscape ? "Antigen-escape reduction is a scenario assumption." : "Escape discount is switched off; the applied cut is 0%."),
+          e("p", { className: "note" }, l.settings.applyEscape ? "Antigen-escape reduction is a scenario assumption." : "Escape discount is switched off for this indication; the applied cut is 0%."),
           e("p", { className: "equation" }, preciseUsd(l.afterEscape) + " × " + precisePct(l.retainedShare) + " retained = " + preciseUsd(l.uncontested) + " uncontested"),
           e("p", { className: "note" }, l.competition === "open"
             ? "This setting is classified as open, so 100% is retained."
-            : "This setting is " + l.competition + "; the cannot-tolerate-incumbent slider sets the retained share."))),
+            : "This setting is " + l.competition + "; the cannot-tolerate-incumbent input sets the retained share."))),
       e("details", null,
         e("summary", null, "See expected doses by treatment year"),
         e("p", { className: "note" }, "Scheduled doses before the cap are weighted by the duration curve. Doses at the cap are excluded. Values are rounded for display; calculations use full precision."),
@@ -262,6 +303,68 @@
       e("p", { className: "note" }, "Counts and rates are shown to up to four decimals, money to cents. Calculations use full precision. TAM values one year's setting entries over their modeled courses. One person may enter more than one setting."));
   }
 
+  // One per-indication input: a slider or a checkbox, with a reset once edited.
+  function RowInput(p) {
+    var reset = p.edited ? e("button", { type: "button", className: "textbtn resetbtn", onClick: p.onReset,
+      "aria-label": "Reset " + p.label }, "Reset") : null;
+    var head = p.kind === "check"
+      ? e("label", null, e("input", { type: "checkbox", checked: p.value,
+          onChange: function (ev) { p.onChange(ev.target.checked); } }), p.label)
+      : e("label", { htmlFor: p.id }, p.label, " ", e("span", { className: "val" }, p.display));
+    return e("div", { className: "rowinput" + (p.kind === "check" ? " checkinput" : "") + (p.edited ? " is-edited" : "") },
+      e("div", { className: "rowinput-head" }, head, reset),
+      p.kind === "check" ? null : e("input", { id: p.id, type: "range", min: p.min, max: p.max, step: p.step, value: p.value,
+        onChange: function (ev) { p.onChange(parseFloat(ev.target.value)); } }),
+      e("div", { className: "hint" }, p.hint));
+  }
+
+  function LineInputs(p) {
+    var l = p.line, s = l.settings, d = l.defaults;
+    var shared = "the all-indications value", source = "the source value";
+    function edited(k) { return s.edited.indexOf(k) >= 0; }
+    function input(k, label, opts) {
+      var fmt = opts.fmt || function (v) { return v ? "on" : "off"; };
+      var origin = opts.origin || shared;
+      return e(RowInput, Object.assign({}, opts, { key: k, id: p.id + "-" + k, label: label, value: s[k],
+        display: fmt(s[k]), edited: edited(k),
+        onChange: function (v) { p.onSet(l.label, k, v, d[k]); },
+        onReset: function () { p.onReset(l.label, k); },
+        hint: (edited(k) ? "Edited; " + origin + " is " + fmt(d[k]) + ". " : "Using " + origin + ". ") + (opts.hint || "")
+      }));
+    }
+    var controls = [
+      input("share", "Share reaching setting", { min: 0, max: 1, step: 0.005, fmt: precisePct, origin: source,
+        hint: l.applyCR2Eligibility ? "Before the REGAL BLA coverage filter." : "" })
+    ];
+    if (l.applyCR2Eligibility) controls.push(input("cr2EligibleShare", "% of CR2 population covered by REGAL BLA",
+      { min: 0, max: 1, step: 0.01, fmt: pct, origin: "the default",
+        hint: "REGAL enrolled CR2+ patients unable to undergo allo-SCT. 100% is an upper bound." }));
+    controls.push(
+      input("responderRate", "AML fraction above WT1 gate", { min: 0.5, max: 0.95, step: 0.01, fmt: pct,
+        hint: "Gives " + pct(l.gate) + " above the gate in the " + l.key + " cohort." }),
+      input("yearOnePrice", "Year-one price", { min: 50000, max: 400000, step: 5000, fmt: usd,
+        hint: preciseUsd(l.perDose) + " per dose." }),
+      input("escape", "Antigen-escape cut", { min: 0, max: 0.6, step: 0.01, fmt: pct, origin: source,
+        hint: s.applyEscape ? "" : "Not applied while the discount is off." }),
+      input("applyEscape", "Apply antigen-escape discount", { kind: "check" }));
+    if (l.cap != null && l.cap < DATA.horizonYears) controls.push(
+      input("ignoreCaps", "Remove " + l.cap + "-year treatment cap", { kind: "check",
+        hint: "Runs to the " + DATA.horizonYears + "-year model horizon." }));
+    if (l.competition !== "open") controls.push(
+      input("intolerance", "Cannot tolerate incumbent", { min: 0, max: 0.5, step: 0.01, fmt: pct,
+        hint: "Share retained in this " + l.competition + " setting." }));
+    return e("section", { className: "lineinputs", "aria-label": "Inputs for " + l.label },
+      e("div", { className: "lineinputs-head" },
+        e("h4", null, "Inputs for this indication"),
+        s.edited.length ? e("button", { type: "button", className: "textbtn resetbtn",
+          onClick: function () { p.onReset(l.label); } },
+          "Reset " + (s.edited.length === 1 ? "1 edited input" : s.edited.length + " edited inputs")) : null),
+      e("p", { className: "note" }, "Changes apply to " + l.label + " only. Inputs you have not edited follow " +
+        "the all-indications controls at the top, or the source value where there is no shared control." +
+        (l.competition === "open" ? " This setting is open, so 100% of post-escape value is retained." : "")),
+      e("div", { className: "rowcontrols" }, controls));
+  }
+
   function Slider(p) {
     return e("div", null,
       e("label", null, p.label, " ", e("span", { className: "val" }, p.display)),
@@ -280,18 +383,18 @@
   var COLS = [
     { id: "label", t: "Indication" },
     { id: "incidenceTotal", t: "Annual cases", num: 1, f: n0, input: 1, hint: "US + EU5 incidence before any setting or eligibility filters. Shared across the three AML rows; do not sum." },
-    { id: "share", t: "Reach setting", num: 1, f: precisePct, input: 1, hint: "Input fraction reaching the modeled treatment setting, before the separate CR2 restriction." },
-    { id: "eligibilityFactor", t: "CR2 eligible", num: 1, f: pct, input: 1, hint: "CR2 transplant-ineligible share. Other rows have no extra CR2 filter." },
-    { id: "inSetting", t: "In setting", num: 1, f: n0, hint: "Annual cases × share reaching setting × any CR2 eligibility filter." },
-    { id: "gate", t: "WT1 gate", num: 1, f: pct, hint: "Fraction above the assumed WT1 expression threshold. Not a clinical response rate." },
+    { id: "share", t: "Reach setting", num: 1, f: precisePct, input: 1, edits: ["share"], hint: "Input fraction reaching the modeled treatment setting, before the separate CR2 BLA coverage filter." },
+    { id: "eligibilityFactor", t: "BLA coverage", num: 1, f: pct, input: 1, edits: ["cr2EligibleShare"], hint: "% of the CR2 population covered by the REGAL BLA. REGAL enrolled CR2+ patients unable to undergo allo-SCT. Other rows have no such filter." },
+    { id: "inSetting", t: "In setting", num: 1, f: n0, hint: "Annual cases × share reaching setting × any CR2 BLA coverage filter." },
+    { id: "gate", t: "WT1 gate", num: 1, f: pct, edits: ["responderRate"], hint: "Fraction above the assumed WT1 expression threshold. Not a clinical response rate." },
     { id: "addressable", t: "Addressable", num: 1, f: n0, hint: "Entries in setting × WT1 gate fraction, per year. May include repeat individuals across rows." },
-    { id: "doses", t: "Expected doses", num: 1, f: function (x) { return x.toFixed(2); }, input: 1, hint: "Sum of the probability of remaining on treatment at each scheduled dose, within the effective cap and model horizon." },
-    { id: "perDose", t: "$/dose", num: 1, f: usd, input: 1, hint: "Assumed year-one price divided by scheduled year-one doses. Same assumed price in both regions." },
+    { id: "doses", t: "Expected doses", num: 1, f: function (x) { return x.toFixed(2); }, input: 1, edits: ["ignoreCaps"], hint: "Sum of the probability of remaining on treatment at each scheduled dose, within the effective cap and model horizon." },
+    { id: "perDose", t: "$/dose", num: 1, f: usd, input: 1, edits: ["yearOnePrice"], hint: "Assumed year-one price divided by scheduled year-one doses. Same assumed price in both regions." },
     { id: "revenuePerPatient", t: "$/course", num: 1, f: usd, hint: "Expected doses × assumed price per dose. Full modeled course, not annual revenue per patient." },
     { id: "tam", t: "Gross TAM", num: 1, f: musd, hint: "Addressable annual setting entries × expected revenue per course, at 100% uptake." },
-    { id: "effectiveEscape", t: "Escape cut", num: 1, f: pct, input: 1, hint: "Applied antigen-escape reduction. Shows 0% when the discount is switched off." },
+    { id: "effectiveEscape", t: "Escape cut", num: 1, f: pct, input: 1, edits: ["escape", "applyEscape"], hint: "Applied antigen-escape reduction. Shows 0% when the discount is switched off." },
     { id: "afterEscape", t: "After escape", num: 1, f: musd, hint: "Gross TAM × (1 − applied escape cut)." },
-    { id: "retainedShare", t: "Retained share", num: 1, f: pct, input: 1, hint: "100% for open settings; the cannot-tolerate-incumbent slider for all other settings. A market scenario, not measured uptake." },
+    { id: "retainedShare", t: "Retained share", num: 1, f: pct, input: 1, edits: ["intolerance"], hint: "100% for open settings; the cannot-tolerate-incumbent input for all other settings. A market scenario, not measured uptake." },
     { id: "uncontested", t: "Uncontested", num: 1, f: musd, hint: "After-escape TAM × retained share." },
     { id: "competition", t: "Competition" },
     { id: "confidence", t: "Confidence" }
@@ -299,7 +402,7 @@
 
   function App() {
     var rr = useState(DATA.responderRateDefault), responderRate = rr[0], setRR = rr[1];
-    var ce = useState(DATA.cr2EligibleShareDefault), cr2Eligible = ce[0], setCR2Eligible = ce[1];
+    var ov = useState({}), overrides = ov[0], setOverrides = ov[1];
     var pr = useState(DATA.yearOnePriceDefault), price = pr[0], setPrice = pr[1];
     var it = useState(DATA.intoleranceDefault), intol = it[0], setIntol = it[1];
     var ic = useState(false), ignoreCaps = ic[0], setIgnoreCaps = ic[1];
@@ -310,9 +413,35 @@
     var th = useState(document.documentElement.dataset.theme), theme = th[0], setTheme = th[1];
 
     var res = useMemo(function () {
-      return compute({ responderRate: responderRate, cr2EligibleShare: cr2Eligible, yearOnePrice: price,
-        intolerance: intol, ignoreCaps: ignoreCaps, applyEscape: applyEscape });
-    }, [responderRate, cr2Eligible, price, intol, ignoreCaps, applyEscape]);
+      return compute({ responderRate: responderRate, cr2EligibleShare: DATA.cr2EligibleShareDefault,
+        yearOnePrice: price, intolerance: intol, ignoreCaps: ignoreCaps, applyEscape: applyEscape,
+        perIndication: overrides });
+    }, [responderRate, price, intol, ignoreCaps, applyEscape, overrides]);
+    var editedCount = res.lines.reduce(function (n, l) { return n + l.settings.edited.length; }, 0);
+    var editedRows = res.lines.filter(function (l) { return l.settings.edited.length; }).length;
+
+    // An edit that lands back on the default value is dropped, so the row
+    // follows the all-indications control again.
+    function setOverride(label, key, value, fallback) {
+      setOverrides(function (previous) {
+        var next = Object.assign({}, previous), row = Object.assign({}, next[label]);
+        if (value === fallback) delete row[key]; else row[key] = value;
+        if (Object.keys(row).length) next[label] = row; else delete next[label];
+        return next;
+      });
+    }
+    function resetOverride(label, key) {
+      setOverrides(function (previous) {
+        var next = Object.assign({}, previous);
+        if (key == null) delete next[label];
+        else if (next[label]) {
+          next[label] = Object.assign({}, next[label]);
+          delete next[label][key];
+          if (!Object.keys(next[label]).length) delete next[label];
+        }
+        return next;
+      });
+    }
 
     // Rows without the CR2 filter show "n/a" (factor 1), so rank them last.
     function sortValue(l) {
@@ -357,6 +486,15 @@
         "Every figure recomputes from the controls below."),
 
       e("div", { className: "panel" },
+        e("div", { className: "panelhead" },
+          e("h2", null, "All indications"),
+          editedCount ? e("button", { type: "button", className: "textbtn", onClick: function () { setOverrides({}); } },
+            "Reset " + editedCount + " edited input" + (editedCount === 1 ? "" : "s") + " in " +
+            editedRows + " indication" + (editedRows === 1 ? "" : "s")) : null),
+        e("p", { className: "note panelnote" },
+          "These controls set every indication that has not been edited on its own. " +
+          "To control one indication separately, open Inputs & math on its row in the table below." +
+          (editedCount ? " Edited rows are marked •." : "")),
         e("div", { className: "controls" },
           e(Slider, { label: "Assumed AML fraction above WT1 gate", value: responderRate,
             min: 0.5, max: 0.95, step: 0.01, onChange: setRR,
@@ -364,13 +502,10 @@
             hint: gateLog2 != null
               ? "Gate = " + Math.round(100 - responderRate * 100) + "th percentile of AML (log2 " + gateLog2.toFixed(2) + ")"
               : "" }),
-          e(Slider, { label: "CR2 transplant-ineligible share", value: cr2Eligible,
-            min: 0, max: 1, step: 0.01, onChange: setCR2Eligible, display: pct(cr2Eligible),
-            hint: "Applies only to CR2. 100% is an upper bound on this eligibility factor." }),
           e(Slider, { label: "Year-one price", value: price,
             min: 50000, max: 400000, step: 5000, onChange: setPrice,
             display: "$" + n0(price),
-            hint: "$" + n0(res.perDose) + " per dose over " + DATA.dosesYearOne + " year-one doses" }),
+            hint: "$" + n0(price / DATA.dosesYearOne) + " per dose over " + DATA.dosesYearOne + " year-one doses" }),
           e(Slider, { label: "Cannot tolerate incumbent", value: intol,
             min: 0, max: 0.5, step: 0.01, onChange: setIntol,
             display: pct(intol),
@@ -418,7 +553,7 @@
             } }), "Show calculation inputs"),
           e("button", { className: "textbtn", onClick: toggleAllRows }, allExpanded ? "Hide all calculations" : "Show all calculations"))),
       e("p", { className: "tablehelp", id: "table-help" },
-        "Read left to right: cases, setting, WT1 gate, treatment value, then market reductions. Scroll sideways for all columns. Select Show math for the calculation and sources."),
+        "Read left to right: cases, setting, WT1 gate, treatment value, then market reductions. Scroll sideways for all columns. Select Inputs & math on a row to set that indication's own inputs and see its calculation and sources. • marks a value set for that indication alone."),
       e("div", { className: "tablewrap", role: "region", tabIndex: 0,
         "aria-labelledby": "indications-title", "aria-describedby": "table-help" },
         e("table", { className: "indications-table", "aria-labelledby": "indications-title" },
@@ -438,22 +573,28 @@
                   return e("td", { key: c.id },
                     e("span", { className: "pill " + cls }, l.competition));
                 }
+                var nEdited = l.settings.edited.length;
                 if (c.id === "label") return e("th", { key: c.id, scope: "row", className: "indication-cell", title: l.setting },
-                  l.label, e("button", { className: "textbtn mathbtn", onClick: function () { toggleRow(l.label); },
+                  l.label,
+                  nEdited ? e("span", { className: "cellnote editnote" }, "• " + nEdited + " input" + (nEdited === 1 ? "" : "s") + " set for this indication") : null,
+                  e("button", { className: "textbtn mathbtn", onClick: function () { toggleRow(l.label); },
                     "aria-expanded": !!expanded[l.label], "aria-controls": detailId,
-                    "aria-label": (expanded[l.label] ? "Hide math for " : "Show math for ") + l.label },
-                    expanded[l.label] ? "Hide math" : "Show math"));
+                    "aria-label": (expanded[l.label] ? "Hide inputs and math for " : "Show inputs and math for ") + l.label },
+                    expanded[l.label] ? "Hide inputs & math" : "Inputs & math"));
                 if (c.id === "eligibilityFactor" && !l.applyCR2Eligibility)
-                  return e("td", { key: c.id, className: "num", title: "No extra CR2 eligibility filter applies to this setting" }, "n/a");
+                  return e("td", { key: c.id, className: "num", title: "No REGAL BLA coverage filter applies to this setting" }, "n/a");
                 var v = l[c.id];
-                return e("td", { key: c.id, className: c.num ? "num" : "" },
+                var cellEdited = (c.edits || []).some(function (k) { return l.settings.edited.indexOf(k) >= 0; });
+                return e("td", { key: c.id, className: (c.num ? "num" : "") + (cellEdited ? " edited" : ""),
+                  title: cellEdited ? "Set for this indication" : undefined },
+                  cellEdited ? e("span", { className: "editmark", "aria-hidden": "true" }, "• ") : null,
                   c.f ? c.f(v) : v,
                   c.id === "doses" ? e("span", { className: "cellnote" }, capLabel(l)) : null,
                   c.id === "incidenceTotal" ? e("span", { className: "cellnote" }, "US " + n0(l.incidence.US) + " / EU5 " + n0(l.incidence.EU5)) : null);
               })),
               e("tr", { className: "calculation-row", hidden: !expanded[l.label] },
                 e("td", { colSpan: columns.length }, expanded[l.label]
-                  ? e(Calculation, { line: l, id: detailId, yearOnePrice: price, applyEscape: applyEscape })
+                  ? e(Calculation, { line: l, id: detailId, onSet: setOverride, onReset: resetOverride })
                   : e("div", { id: detailId }))));
           })),
           e("tfoot", null, e("tr", null, columns.map(function (c) {
@@ -474,12 +615,11 @@
                 title: "Patient-weighted: TAM / addressable, not a column mean" },
                 "$" + n0(t.addressable ? t.tam / t.addressable : 0));
             if (c.id === "perDose")
-              return e("td", { key: c.id, className: "num" }, usd(res.perDose));
-            if (c.id === "doses") {
-              var weightedDoses = res.lines.reduce(function (a, l) { return a + l.addressable * l.doses; }, 0);
+              return e("td", { key: c.id, className: "num wtd", title: "Dose-weighted: gross TAM / expected doses across addressable entries" },
+                usd(t.expectedDoses ? t.tam / t.expectedDoses : 0));
+            if (c.id === "doses")
               return e("td", { key: c.id, className: "num wtd", title: "Weighted by addressable setting entries" },
-                (t.addressable ? weightedDoses / t.addressable : 0).toFixed(2));
-            }
+                (t.addressable ? t.expectedDoses / t.addressable : 0).toFixed(2));
             if (c.id === "effectiveEscape" || c.id === "retainedShare")
               return e("td", { key: c.id, className: "num wtd", title: c.id === "effectiveEscape"
                 ? "TAM-weighted: 1 − total after escape / gross TAM" : "Value-weighted: total uncontested / total after escape" },

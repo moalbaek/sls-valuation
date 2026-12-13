@@ -72,10 +72,10 @@ carve-out), across 12 indications in US + EU5:
 | After antigen-escape discount | **$14.08B** |
 | Uncontested | **$5.12B** |
 | Open settings only | **$3.53B** |
-| CR2+ gross, before any reduction for transplant eligibility | **$0.75B** |
+| CR2+ gross, at 100% of the CR2 population covered by the REGAL BLA | **$0.75B** |
 
-GPS is investigational. The CR2 line uses the sponsor’s broad CR2 funnel and assumes
-100% meet the transplant restriction by default. At 50% eligibility it is **$373M gross**
+GPS is investigational. The CR2 line uses the sponsor’s broad CR2 funnel and assumes the
+REGAL BLA covers 100% of that CR2 population by default. At 50% coverage it is **$373M gross**
 and **$336M after escape**. The $6.36B breast and $2.65B ovarian lines are hypothetical expansions.
 
 ## What drives the result
@@ -114,12 +114,16 @@ The explorer is a single self-contained HTML file. It loads React from cdnjs, wh
 the one difference from the Regal_modeling explorer: that one is fully offline, this one
 needs network on first load.
 
-The indication table shows the case counts, setting fractions, CR2 eligibility, expected
-doses, price per dose and applied market reductions alongside the results. Select **Show
-math** on any row for its live calculation, yearly dose breakdown, assumptions and source
-links. **Show calculation inputs** switches between the full table and a compact view.
-All displayed inputs follow the current controls, including disabled escape discounts
-and removed treatment caps. Counts are setting entries and may include repeat individuals.
+The indication table shows the case counts, setting fractions, REGAL BLA coverage of CR2,
+expected doses, price per dose and applied market reductions alongside the results. Select
+**Inputs & math** on any row to set that indication's own inputs (share reaching the
+setting, WT1 gate scenario, price, escape cut and switch, treatment cap, retained share,
+and on the CR2 row the % of the CR2 population covered by the REGAL BLA) and to see its
+live calculation, yearly dose breakdown, assumptions and source links. The controls at the
+top set every indication you have not edited; edited values are marked • and can be reset
+per input, per row or all at once. Edits are not saved between visits.
+**Show calculation inputs** switches between the full table and a compact view.
+Counts are setting entries and may include repeat individuals.
 
 ## Documentation
 

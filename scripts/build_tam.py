@@ -25,7 +25,8 @@ def main() -> int:
     p.add_argument("--responder-rate", type=float, default=None,
                    help="assumed AML gate fraction (GPS lookup: 0.40 to 0.99)")
     p.add_argument("--cr2-eligible-share", type=float, default=None,
-                   help="fraction of CR2 patients meeting the transplant restriction (0–1)")
+                   help="share of the CR2 population covered by the REGAL BLA, i.e. "
+                        "unable to undergo allo-SCT (0–1)")
     p.add_argument("--intolerance-share", type=float, default=None,
                    help="share of an occupied setting that cannot take the incumbent")
     p.add_argument("--ignore-caps", action="store_true",
