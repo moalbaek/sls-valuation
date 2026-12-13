@@ -77,6 +77,10 @@
   .calculation .note{font-size:.79rem}
   .panelhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
   .panelhead h2{font-size:1rem;margin:0}
+  .panelactions{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+  .resetall{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:7px;padding:4px 11px;cursor:pointer;font:inherit;font-size:.8rem}
+  .resetall:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+  .resetall:disabled{color:var(--muted);opacity:.6;cursor:default}
   .panelnote{margin:2px 0 14px}
   .lineinputs{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:12px 0}
   .lineinputs-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -430,6 +434,14 @@
         return next;
       });
     }
+    // Restores every model input; view choices (sort, open rows, theme) stay.
+    var atDefaults = !editedCount && responderRate === DATA.responderRateDefault &&
+      price === DATA.yearOnePriceDefault && intol === DATA.intoleranceDefault && !ignoreCaps && applyEscape;
+    function resetAll() {
+      setRR(DATA.responderRateDefault); setPrice(DATA.yearOnePriceDefault);
+      setIntol(DATA.intoleranceDefault); setIgnoreCaps(false); setApplyEscape(true);
+      setOverrides({});
+    }
     function resetOverride(label, key) {
       setOverrides(function (previous) {
         var next = Object.assign({}, previous);
@@ -488,9 +500,13 @@
       e("div", { className: "panel" },
         e("div", { className: "panelhead" },
           e("h2", null, "All indications"),
-          editedCount ? e("button", { type: "button", className: "textbtn", onClick: function () { setOverrides({}); } },
-            "Reset " + editedCount + " edited input" + (editedCount === 1 ? "" : "s") + " in " +
-            editedRows + " indication" + (editedRows === 1 ? "" : "s")) : null),
+          e("div", { className: "panelactions" },
+            editedCount ? e("button", { type: "button", className: "textbtn", onClick: function () { setOverrides({}); } },
+              "Reset " + editedCount + " edited input" + (editedCount === 1 ? "" : "s") + " in " +
+              editedRows + " indication" + (editedRows === 1 ? "" : "s")) : null,
+            e("button", { type: "button", className: "resetall", onClick: resetAll, disabled: atDefaults,
+              title: atDefaults ? "All settings are at their defaults" : "Return every control and indication input to its default" },
+              "Reset all settings"))),
         e("p", { className: "note panelnote" },
           "These controls set every indication that has not been edited on its own. " +
           "To control one indication separately, open Inputs & math on its row in the table below." +

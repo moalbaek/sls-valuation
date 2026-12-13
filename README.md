@@ -122,7 +122,8 @@ setting, WT1 gate scenario, price, escape cut and switch, treatment cap, retaine
 and on the CR2 row the % of CR2 patients in the expected REGAL label) and to see its
 live calculation, yearly dose breakdown, assumptions and source links. The controls at the
 top set every indication you have not edited; edited values are marked • and can be reset
-per input, per row or all at once. Edits are not saved between visits.
+per input, per row or all at once. **Reset all settings** returns every control and
+indication input to its default. Edits are not saved between visits.
 **Show calculation inputs** switches between the full table and a compact view.
 Counts are setting entries and may include repeat individuals.
 
