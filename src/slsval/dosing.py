@@ -74,11 +74,17 @@ class DosingSchedule:
 
 
 def gps_schedule(year_one_price: float = 175_000, horizon_years: int = 10) -> DosingSchedule:
-    """Galinpepimut-S, exactly as the REGAL protocol (NCT04229979) specifies.
+    """Galinpepimut-S dosing.
 
-    Induction every 2 weeks x6, early boosters every 4 weeks x6, late boosters every
-    6 weeks x3, then every 2 months through year 2 and every 3 months thereafter,
-    continuing until relapse with no protocol cap.
+    The REGAL protocol (NCT04229979) specifies a fixed 15-dose course through week 52:
+    induction every 2 weeks x6, early boosters every 4 weeks x6, late boosters every
+    6 weeks x3. The design paper's Figure 1 shows no dosing beyond week 52, and the
+    per-protocol set is "all 15 planned injections".
+
+    Dosing beyond week 52 here -- every 2 months through year 2, then every 3 months
+    until relapse within the model horizon -- is a modeling ASSUMPTION for maintenance
+    revenue, not part of the published protocol. It inflates duration-weighted revenue
+    in long-remission settings; the year-one taper limits the effect.
     """
     if horizon_years <= 0:
         raise ValueError("horizon_years must be positive")
