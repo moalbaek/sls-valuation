@@ -114,6 +114,13 @@ The explorer is a single self-contained HTML file. It loads React from cdnjs, wh
 the one difference from the Regal_modeling explorer: that one is fully offline, this one
 needs network on first load.
 
+The indication table shows the case counts, setting fractions, CR2 eligibility, expected
+doses, price per dose and applied market reductions alongside the results. Select **Show
+math** on any row for its live calculation, yearly dose breakdown, assumptions and source
+links. **Show calculation inputs** switches between the full table and a compact view.
+All displayed inputs follow the current controls, including disabled escape discounts
+and removed treatment caps. Counts are setting entries and may include repeat individuals.
+
 ## Documentation
 
 | | |

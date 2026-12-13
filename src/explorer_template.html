@@ -45,6 +45,32 @@
   tbody tr:last-child td{border-bottom:none}
   tfoot td{border-top:2px solid var(--line);border-bottom:none;font-weight:600;background:var(--panel)}
   tfoot td.wtd{font-weight:500;color:var(--muted)}
+  .tabletools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 8px}
+  .tabletools h2{font-size:1rem;margin:0}
+  .tabletools .toggles{margin:0;padding:0;border:0;gap:12px}
+  .textbtn{border:0;background:none;color:var(--accent);padding:0;cursor:pointer;font:inherit;text-align:left}
+  .mathbtn{display:block;font-size:.76rem;margin-top:3px}
+  button:focus-visible, .tablewrap:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .sortbtn{border:0;background:none;color:inherit;padding:0;cursor:pointer;font:inherit;text-transform:inherit;letter-spacing:inherit;text-align:inherit}
+  .cellnote{display:block;font-size:.72rem;color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0}
+  .indication-cell{position:sticky;left:0;z-index:1;background:var(--panel);min-width:220px;max-width:245px;white-space:normal;box-shadow:1px 0 var(--line)}
+  th.indication-cell{z-index:2}
+  tbody th.indication-cell{top:auto;font-size:.86rem;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:500;cursor:default;user-select:auto}
+  .tablehelp{font-size:.79rem;color:var(--muted);margin:7px 0 10px}
+  .calculation-row:hover{background:none}
+  .calculation-row>td{padding:0;white-space:normal;background:var(--bg)}
+  .calculation{position:sticky;left:0;width:min(1106px,calc(100vw - 34px));padding:16px 18px;font-size:.83rem}
+  .calculation h3{margin:0 0 5px;font-size:.95rem}
+  .calculation h4{margin:0 0 6px;font-size:.83rem}
+  .calcgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:12px 0}
+  .calcgrid p{margin:5px 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+  .equation{color:var(--accent)}
+  .sources{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px}
+  a{color:var(--accent)}
+  .dose-table{min-width:0;width:auto;margin-top:8px;font-size:.78rem}
+  .dosewrap{max-width:100%;overflow-x:auto}
+  .dose-table th{cursor:default;position:static}
+  .calculation .note{font-size:.79rem}
   .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:.73rem;font-weight:600;border:1px solid currentColor}
   .open{color:var(--open)} .partly{color:var(--partly)} .occupied{color:var(--occupied)} .crowded{color:var(--crowded)}
   .bars{display:flex;flex-direction:column;gap:6px;margin-top:4px}
@@ -59,7 +85,12 @@
   .themebtn{position:absolute;top:26px;right:max(16px,env(safe-area-inset-right,0px));
     background:var(--panel);border:1px solid var(--line);color:var(--muted);
     border-radius:7px;padding:5px 11px;cursor:pointer;font-size:.8rem}
-  @media(max-width:620px){ .bar{grid-template-columns:120px 1fr 64px} }
+  @media(max-width:620px){
+    .bar{grid-template-columns:120px 1fr 64px}
+    .indication-cell{min-width:155px;max-width:180px}
+    .calcgrid{grid-template-columns:1fr;gap:8px}
+    .calculation{padding:13px;width:calc(100vw - 34px)}
+  }
 </style>
 </head>
 <body>
@@ -103,17 +134,23 @@
       var cap = cfg.ignoreCaps ? null : i.cap;
       var doses = expectedDoses(DATA.doseMonths, i.survival, cap);
       var rev = doses * perDose;
-      var inSetting = (i.incidence.US + i.incidence.EU5) * i.share;
-      if (i.applyCR2Eligibility) inSetting *= cfg.cr2EligibleShare;
+      var incidenceTotal = i.incidence.US + i.incidence.EU5;
+      var eligibilityFactor = i.applyCR2Eligibility ? cfg.cr2EligibleShare : 1;
+      var inSetting = incidenceTotal * i.share * eligibilityFactor;
       var gate = gateShare(cfg.responderRate, i.key);
       var addressable = inSetting * gate;
       var tam = addressable * rev;
-      var afterEscape = tam * (1 - (cfg.applyEscape ? i.escape : 0));
+      var effectiveEscape = cfg.applyEscape ? i.escape : 0;
+      var afterEscape = tam * (1 - effectiveEscape);
       var isOpen = i.competition === "open";
+      var retainedShare = isOpen ? 1 : cfg.intolerance;
       return Object.assign({}, i, {
+        incidenceTotal: incidenceTotal, eligibilityFactor: eligibilityFactor,
+        effectiveCapYears: cap, effectiveEscape: effectiveEscape,
+        retainedShare: retainedShare, perDose: perDose,
         doses: doses, revenuePerPatient: rev, inSetting: inSetting, gate: gate,
         addressable: addressable, tam: tam, afterEscape: afterEscape,
-        uncontested: isOpen ? afterEscape : afterEscape * cfg.intolerance
+        uncontested: afterEscape * retainedShare
       });
     });
     var sum = function (f) { return lines.reduce(function (a, l) { return a + f(l); }, 0); };
@@ -133,6 +170,93 @@
   var musd = function (x) { return "$" + n0(x / 1e6) + "M"; };
   var busd = function (x) { return "$" + (x / 1e9).toFixed(2) + "B"; };
   var pct = function (x) { return (x * 100).toFixed(1) + "%"; };
+  var usd = function (x) { return "$" + n0(x); };
+  var precise = function (x) { return x.toLocaleString("en-US", { maximumFractionDigits: 4 }); };
+  var precisePct = function (x) { return precise(x * 100) + "%"; };
+  var preciseUsd = function (x) { return "$" + x.toLocaleString("en-US", { maximumFractionDigits: 2 }); };
+  var REPO = "https://github.com/moalbaek/sls-valuation/blob/main/";
+
+  function capLabel(l) {
+    var limit = l.effectiveCapYears;
+    return limit == null || limit >= DATA.horizonYears
+      ? DATA.horizonYears + " yr horizon" : limit + " yr cap";
+  }
+
+  function doseYears(l) {
+    var years = [], limit = l.effectiveCapYears == null ? Infinity : l.effectiveCapYears * 12;
+    DATA.doseMonths.forEach(function (t) {
+      if (t >= limit) return;
+      var year = Math.floor(t / 12), row = years[year];
+      if (!row) row = years[year] = { year: year + 1, scheduled: 0, expected: 0 };
+      row.scheduled++;
+      row.expected += survivalAt(l.survival, t);
+    });
+    return years;
+  }
+
+  function Calculation(p) {
+    var l = p.line;
+    return e("div", { className: "calculation", id: p.id },
+      e("h3", null, l.label + ": calculation"),
+      e("p", { className: "note" }, e("strong", null, "Setting: "), l.setting),
+      e("div", { className: "calcgrid" },
+        e("section", null,
+          e("h4", null, "1. Population funnel"),
+          e("p", null, "Annual cases: US " + n0(l.incidence.US) + " + EU5 " + n0(l.incidence.EU5) + " = " + n0(l.incidenceTotal)),
+          e("p", { className: "equation" }, precise(l.incidenceTotal) + " × " + precisePct(l.share) +
+            (l.applyCR2Eligibility ? " × " + precisePct(l.eligibilityFactor) : "") + " = " + precise(l.inSetting) + " entries in setting/year"),
+          e("p", { className: "note" }, "Share reaching setting: " + precisePct(l.share) + ". " +
+            (l.applyCR2Eligibility ? "CR2 transplant-ineligible share: " + precisePct(l.eligibilityFactor) + "." : "No extra CR2 eligibility filter applies.")),
+          e("p", { className: "equation" }, precise(l.inSetting) + " × " + precisePct(l.gate) + " WT1 gate = " + precise(l.addressable) + " addressable entries/year"),
+          e("p", { className: "note" }, "The WT1 fraction is an expression scenario, not a measured GPS response rate.")),
+        e("section", null,
+          e("h4", null, "2. Treatment value"),
+          e("p", { className: "equation" }, usd(p.yearOnePrice) + " ÷ " + DATA.dosesYearOne + " year-one doses = " + preciseUsd(l.perDose) + " per dose"),
+          e("p", null, l.survival.kind === "cure"
+            ? precisePct(l.survival.cured) + " modeled PFS plateau; remaining group median " + precise(l.survival.median) + " months."
+            : "Modeled time-on-treatment median: " + precise(l.survival.median) + " months."),
+          e("p", null, "Treatment window: " + capLabel(l) + "."),
+          e("p", { className: "equation" }, precise(l.doses) + " expected doses × " + preciseUsd(l.perDose) + " = " + preciseUsd(l.revenuePerPatient) + " per course"),
+          e("p", { className: "note" }, "Expected doses sum the probability of remaining on treatment at each scheduled dose. This is not a full course for every patient.")),
+        e("section", null,
+          e("h4", null, "3. Market adjustments"),
+          e("p", { className: "equation" }, precise(l.addressable) + " × " + preciseUsd(l.revenuePerPatient) + " = " + preciseUsd(l.tam) + " gross TAM"),
+          e("p", { className: "equation" }, preciseUsd(l.tam) + " × (1 − " + precisePct(l.effectiveEscape) + ") = " + preciseUsd(l.afterEscape) + " after escape"),
+          e("p", { className: "note" }, p.applyEscape ? "Antigen-escape reduction is a scenario assumption." : "Escape discount is switched off; the applied cut is 0%."),
+          e("p", { className: "equation" }, preciseUsd(l.afterEscape) + " × " + precisePct(l.retainedShare) + " retained = " + preciseUsd(l.uncontested) + " uncontested"),
+          e("p", { className: "note" }, l.competition === "open"
+            ? "This setting is classified as open, so 100% is retained."
+            : "This setting is " + l.competition + "; the cannot-tolerate-incumbent slider sets the retained share."))),
+      e("details", null,
+        e("summary", null, "See expected doses by treatment year"),
+        e("p", { className: "note" }, "Scheduled doses before the cap are weighted by the duration curve. Doses at the cap are excluded. Values are rounded for display; calculations use full precision."),
+        e("div", { className: "dosewrap" }, e("table", { className: "dose-table" },
+          e("caption", null, "Expected doses for " + l.label),
+          e("thead", null, e("tr", null,
+            ["Treatment year", "Scheduled doses", "Expected doses", "Expected value"].map(function (s) {
+              return e("th", { key: s, scope: "col" }, s);
+            }))),
+          e("tbody", null, doseYears(l).map(function (y) {
+            return e("tr", { key: y.year }, e("td", null, y.year),
+              e("td", { className: "num" }, y.scheduled),
+              e("td", { className: "num" }, precise(y.expected)),
+              e("td", { className: "num" }, preciseUsd(y.expected * l.perDose)));
+          })),
+          e("tfoot", null, e("tr", null, e("td", null, "Total"),
+            e("td", { className: "num" }, doseYears(l).reduce(function (n, y) { return n + y.scheduled; }, 0)),
+            e("td", { className: "num" }, precise(l.doses)),
+            e("td", { className: "num" }, preciseUsd(l.revenuePerPatient))))))),
+      e("p", { className: "note" }, e("strong", null, "Standard of care: "), l.soc || "none", e("br"),
+        e("strong", null, "Benchmark: "), l.benchmark || "none", e("br"),
+        e("strong", null, "Confidence: "), l.confidence,
+        l.notes ? e("span", null, e("br"), e("strong", null, "Assumptions and limits: "), l.notes) : null),
+      e("div", { className: "sources" },
+        e("a", { href: REPO + "docs/DATA_SOURCES.md" }, "Sources and evidence gaps"),
+        e("a", { href: REPO + "data/indications/gps.yaml" }, "Indication inputs"),
+        e("a", { href: REPO + "docs/METHODOLOGY.md" }, "Calculation method"),
+        e("a", { href: REPO + "data/reference/wt1_gate_lookup.csv" }, "WT1 gate lookup")),
+      e("p", { className: "note" }, "Counts and rates are shown to up to four decimals, money to cents. Calculations use full precision. TAM values one year's setting entries over their modeled courses. One person may enter more than one setting."));
+  }
 
   function Slider(p) {
     return e("div", null,
@@ -151,13 +275,20 @@
 
   var COLS = [
     { id: "label", t: "Indication" },
-    { id: "inSetting", t: "In setting", num: 1, f: n0 },
-    { id: "gate", t: "Gate", num: 1, f: pct },
-    { id: "addressable", t: "Addressable", num: 1, f: n0 },
-    { id: "revenuePerPatient", t: "$/patient", num: 1, f: function (x) { return "$" + n0(x); } },
-    { id: "tam", t: "TAM", num: 1, f: musd },
-    { id: "afterEscape", t: "After escape", num: 1, f: musd },
-    { id: "uncontested", t: "Uncontested", num: 1, f: musd },
+    { id: "incidenceTotal", t: "Annual cases", num: 1, f: n0, input: 1, hint: "US + EU5 incidence before any setting or eligibility filters. Shared across the three AML rows; do not sum." },
+    { id: "share", t: "Reach setting", num: 1, f: precisePct, input: 1, hint: "Input fraction reaching the modeled treatment setting, before the separate CR2 restriction." },
+    { id: "eligibilityFactor", t: "CR2 eligible", num: 1, f: pct, input: 1, hint: "CR2 transplant-ineligible share. Other rows have no extra CR2 filter." },
+    { id: "inSetting", t: "In setting", num: 1, f: n0, hint: "Annual cases × share reaching setting × any CR2 eligibility filter." },
+    { id: "gate", t: "WT1 gate", num: 1, f: pct, hint: "Fraction above the assumed WT1 expression threshold. Not a clinical response rate." },
+    { id: "addressable", t: "Addressable", num: 1, f: n0, hint: "Entries in setting × WT1 gate fraction, per year. May include repeat individuals across rows." },
+    { id: "doses", t: "Expected doses", num: 1, f: function (x) { return x.toFixed(2); }, input: 1, hint: "Sum of the probability of remaining on treatment at each scheduled dose, within the effective cap and model horizon." },
+    { id: "perDose", t: "$/dose", num: 1, f: usd, input: 1, hint: "Assumed year-one price divided by scheduled year-one doses. Same assumed price in both regions." },
+    { id: "revenuePerPatient", t: "$/course", num: 1, f: usd, hint: "Expected doses × assumed price per dose. Full modeled course, not annual revenue per patient." },
+    { id: "tam", t: "Gross TAM", num: 1, f: musd, hint: "Addressable annual setting entries × expected revenue per course, at 100% uptake." },
+    { id: "effectiveEscape", t: "Escape cut", num: 1, f: pct, input: 1, hint: "Applied antigen-escape reduction. Shows 0% when the discount is switched off." },
+    { id: "afterEscape", t: "After escape", num: 1, f: musd, hint: "Gross TAM × (1 − applied escape cut)." },
+    { id: "retainedShare", t: "Retained share", num: 1, f: pct, input: 1, hint: "100% for open settings; the cannot-tolerate-incumbent slider for all other settings. A market scenario, not measured uptake." },
+    { id: "uncontested", t: "Uncontested", num: 1, f: musd, hint: "After-escape TAM × retained share." },
     { id: "competition", t: "Competition" },
     { id: "confidence", t: "Confidence" }
   ];
@@ -169,6 +300,8 @@
     var it = useState(DATA.intoleranceDefault), intol = it[0], setIntol = it[1];
     var ic = useState(false), ignoreCaps = ic[0], setIgnoreCaps = ic[1];
     var ae = useState(true), applyEscape = ae[0], setApplyEscape = ae[1];
+    var si = useState(true), showInputs = si[0], setShowInputs = si[1];
+    var ex = useState({}), expanded = ex[0], setExpanded = ex[1];
     var so = useState("afterEscape"), sortBy = so[0], setSortBy = so[1];
     var th = useState(document.documentElement.dataset.theme), theme = th[0], setTheme = th[1];
 
@@ -183,6 +316,22 @@
     });
     var maxTam = Math.max.apply(null, res.lines.map(function (l) { return l.afterEscape; }));
     var gateLog2 = (DATA.gateLookup[Math.round(responderRate * 100)] || {}).gate_log2;
+    var columns = COLS.filter(function (c) { return showInputs || !c.input; });
+    var allExpanded = rows.every(function (l) { return expanded[l.label]; });
+
+    function toggleRow(label) {
+      setExpanded(function (previous) {
+        var next = Object.assign({}, previous);
+        next[label] = !previous[label];
+        return next;
+      });
+    }
+
+    function toggleAllRows() {
+      var next = {};
+      rows.forEach(function (l) { next[l.label] = !allExpanded; });
+      setExpanded(next);
+    }
 
     function toggleTheme() {
       var next = theme === "dark" ? "light" : "dark";
@@ -251,33 +400,59 @@
             e("div", { className: "n" }, musd(l.afterEscape)));
         }))),
 
-      e("div", { className: "tablewrap" },
-        e("table", null,
-          e("thead", null, e("tr", null, COLS.map(function (c) {
-            return e("th", { key: c.id, className: c.num ? "num" : "",
-              onClick: function () { setSortBy(c.id); },
-              title: "Sort by " + c.t },
-              c.t, sortBy === c.id ? " ▾" : "");
+      e("div", { className: "tabletools" },
+        e("h2", { id: "indications-title" }, "All indications: inputs and results"),
+        e("div", { className: "toggles" },
+          e("label", null, e("input", { type: "checkbox", checked: showInputs,
+            onChange: function (ev) {
+              setShowInputs(ev.target.checked);
+              if (!ev.target.checked && COLS.some(function (c) { return c.id === sortBy && c.input; })) setSortBy("afterEscape");
+            } }), "Show calculation inputs"),
+          e("button", { className: "textbtn", onClick: toggleAllRows }, allExpanded ? "Hide all calculations" : "Show all calculations"))),
+      e("p", { className: "tablehelp", id: "table-help" },
+        "Read left to right: cases, setting, WT1 gate, treatment value, then market reductions. Scroll sideways for all columns. Select Show math for the calculation and sources."),
+      e("div", { className: "tablewrap", role: "region", tabIndex: 0,
+        "aria-labelledby": "indications-title", "aria-describedby": "table-help" },
+        e("table", { className: "indications-table", "aria-labelledby": "indications-title" },
+          e("thead", null, e("tr", null, columns.map(function (c) {
+            return e("th", { key: c.id, scope: "col", className: c.id === "label" ? "indication-cell" : c.num ? "num" : "",
+              "aria-sort": sortBy === c.id ? (c.num ? "descending" : "ascending") : "none",
+              title: c.hint || c.t },
+              e("button", { className: "sortbtn", onClick: function () { setSortBy(c.id); } },
+                c.t, sortBy === c.id ? (c.num ? " ▾" : " ▴") : ""));
           }))),
           e("tbody", null, rows.map(function (l) {
-            return e("tr", { key: l.label },
-              COLS.map(function (c) {
+            var detailId = "calculation-" + DATA.indications.findIndex(function (i) { return i.label === l.label; });
+            return e(React.Fragment, { key: l.label }, e("tr", null,
+              columns.map(function (c) {
                 if (c.id === "competition") {
                   var cls = l.competition === "partly occupied" ? "partly" : l.competition;
                   return e("td", { key: c.id },
                     e("span", { className: "pill " + cls }, l.competition));
                 }
-                if (c.id === "label") return e("td", { key: c.id, title: l.setting }, l.label);
+                if (c.id === "label") return e("th", { key: c.id, scope: "row", className: "indication-cell", title: l.setting },
+                  l.label, e("button", { className: "textbtn mathbtn", onClick: function () { toggleRow(l.label); },
+                    "aria-expanded": !!expanded[l.label], "aria-controls": detailId,
+                    "aria-label": (expanded[l.label] ? "Hide math for " : "Show math for ") + l.label },
+                    expanded[l.label] ? "Hide math" : "Show math"));
+                if (c.id === "eligibilityFactor" && !l.applyCR2Eligibility)
+                  return e("td", { key: c.id, className: "num", title: "No extra CR2 eligibility filter applies to this setting" }, "n/a");
                 var v = l[c.id];
                 return e("td", { key: c.id, className: c.num ? "num" : "" },
-                  c.f ? c.f(v) : v);
-              }));
+                  c.f ? c.f(v) : v,
+                  c.id === "doses" ? e("span", { className: "cellnote" }, capLabel(l)) : null,
+                  c.id === "incidenceTotal" ? e("span", { className: "cellnote" }, "US " + n0(l.incidence.US) + " / EU5 " + n0(l.incidence.EU5)) : null);
+              })),
+              e("tr", { className: "calculation-row", hidden: !expanded[l.label] },
+                e("td", { colSpan: columns.length }, expanded[l.label]
+                  ? e(Calculation, { line: l, id: detailId, yearOnePrice: price, applyEscape: applyEscape })
+                  : e("div", { id: detailId }))));
           })),
-          e("tfoot", null, e("tr", null, COLS.map(function (c) {
+          e("tfoot", null, e("tr", null, columns.map(function (c) {
             var t = res.totals;
             if (c.id === "label")
-              return e("td", { key: c.id }, "Total, " + rows.length + " indications");
-            if (c.id === "competition" || c.id === "confidence")
+              return e("td", { key: c.id, className: "indication-cell" }, "Total, " + rows.length + " indications");
+            if (["incidenceTotal", "share", "eligibilityFactor", "competition", "confidence"].indexOf(c.id) >= 0)
               return e("td", { key: c.id }, "");
             // Gate and $/patient are rates, so they are patient-weighted rather
             // than summed. A plain column mean would weight mesothelioma's 1,040
@@ -290,28 +465,25 @@
               return e("td", { key: c.id, className: "num wtd",
                 title: "Patient-weighted: TAM / addressable, not a column mean" },
                 "$" + n0(t.addressable ? t.tam / t.addressable : 0));
+            if (c.id === "perDose")
+              return e("td", { key: c.id, className: "num" }, usd(res.perDose));
+            if (c.id === "doses") {
+              var weightedDoses = res.lines.reduce(function (a, l) { return a + l.addressable * l.doses; }, 0);
+              return e("td", { key: c.id, className: "num wtd", title: "Weighted by addressable setting entries" },
+                (t.addressable ? weightedDoses / t.addressable : 0).toFixed(2));
+            }
+            if (c.id === "effectiveEscape" || c.id === "retainedShare")
+              return e("td", { key: c.id, className: "num wtd", title: c.id === "effectiveEscape"
+                ? "TAM-weighted: 1 − total after escape / gross TAM" : "Value-weighted: total uncontested / total after escape" },
+                pct(c.id === "effectiveEscape" ? (t.tam ? 1 - t.afterEscape / t.tam : 0)
+                  : (t.afterEscape ? t.uncontested / t.afterEscape : 0)));
             return e("td", { key: c.id, className: "num" },
               c.f ? c.f(t[c.id]) : t[c.id]);
           }))))),
 
-      e("div", { className: "panel", style: { marginTop: "18px" } },
-        e("div", { style: { fontSize: ".78rem", textTransform: "uppercase",
-          letterSpacing: ".04em", color: "var(--muted)", marginBottom: "6px" } }, "Per-indication notes"),
-        rows.map(function (l) {
-          return e("details", { key: l.label },
-            e("summary", null, l.label, " — ", l.confidence, " confidence"),
-            e("p", { className: "note" },
-              e("strong", null, "Setting: "), l.setting, e("br"),
-              e("strong", null, "Standard of care: "), l.soc || "none", e("br"),
-              e("strong", null, "Benchmark: "), l.benchmark || "none", e("br"),
-              e("strong", null, "Duration: "),
-              l.survival.kind === "cure"
-                ? (100 * l.survival.cured).toFixed(0) + "% modeled PFS plateau, remaining group median " + l.survival.median.toFixed(1) + " mo"
-                : "median " + l.survival.median + " mo",
-              ", cap ", ignoreCaps || l.cap == null ? "none within model horizon" : l.cap + " yr",
-              " → ", l.doses.toFixed(1), " expected doses", e("br"),
-              l.notes ? e("span", null, e("strong", null, "Notes: "), l.notes) : null));
-        })),
+      e("p", { className: "tablehelp" },
+        "Counts and money are rounded for display; calculations use full precision. Totals sum setting entries, not unique patients. " +
+        "Repeated incidence bases are not added. Footer rates, expected doses and course values are weighted by their relevant population or value."),
 
       e("div", { className: "panel caveat" },
         e("p", { className: "note", style: { margin: 0 } },
