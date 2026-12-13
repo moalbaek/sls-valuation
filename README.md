@@ -49,6 +49,9 @@ it rests on non-public information. Every input is listed in
 
 This is not investment advice or a recommendation to buy or sell any security.
 
+Written in December 2026 by an amateur investor with no professional background in
+finance or biotech. Figures are current as of the REGAL readout on 18 November 2026.
+
 ## What it computes
 
 ```
