@@ -48,6 +48,7 @@ class Indication:
     escape_discount: float = 0.0  # antigen presentation loss, vaccine-relevant
     confidence: str = "unrated"
     notes: str = ""
+    apply_cr2_eligibility: bool = False
 
     @property
     def total_incidence(self) -> int:
@@ -69,6 +70,12 @@ class Scenario:
     apply_escape_discount: bool = True
     override_cap_years: float | None = None
     ignore_caps: bool = False
+    cr2_eligible_share: float = 1.0
+
+    def __post_init__(self) -> None:
+        for name in ("cr2_eligible_share", "intolerance_share"):
+            if not 0 <= getattr(self, name) <= 1:
+                raise ValueError(f"{name} must be between 0 and 1")
 
 
 @dataclass
@@ -84,6 +91,8 @@ class Line:
     tam: float
     tam_after_escape: float
     uncontested: float
+    effective_cap_years: float | None
+    effective_escape_discount: float
 
     def as_row(self) -> dict:
         i = self.indication
@@ -101,8 +110,8 @@ class Line:
             "tam_after_escape_musd": round(self.tam_after_escape / 1e6, 1),
             "uncontested_musd": round(self.uncontested / 1e6, 1),
             "competition": i.competition.value,
-            "cap_years": i.cap_years,
-            "escape_discount": i.escape_discount,
+            "cap_years": self.effective_cap_years,
+            "escape_discount": self.effective_escape_discount,
             "confidence": i.confidence,
         }
 
@@ -119,6 +128,8 @@ def evaluate(indication: Indication, scenario: Scenario) -> Line:
 
     gate_share = scenario.gate.share(indication.key)
     patients = indication.patients_in_setting
+    if indication.apply_cr2_eligibility:
+        patients *= scenario.cr2_eligible_share
     addressable = patients * gate_share
     tam = addressable * rev
 
@@ -131,7 +142,8 @@ def evaluate(indication: Indication, scenario: Scenario) -> Line:
     return Line(indication=indication, gate_share=gate_share,
                 patients_in_setting=patients, addressable=addressable,
                 doses=doses, revenue_per_patient=rev, tam=tam,
-                tam_after_escape=after_escape, uncontested=uncontested)
+                tam_after_escape=after_escape, uncontested=uncontested,
+                effective_cap_years=cap, effective_escape_discount=escape)
 
 
 @dataclass

@@ -7,7 +7,7 @@ Tapering, for a vaccine like GPS: frequent induction, then widening boosters. Do
 falls steeply after year one, so "treat until relapse" does NOT mean full annual price
 every year. Getting this wrong overstates late-year revenue by roughly 2x.
 
-Continuous, for an oral agent like SLS009: a fixed number of administrations per month
+Continuous, for a regularly administered agent like IV SLS009: a fixed number of administrations per month
 for as long as the patient is on drug.
 
 Price is held per dose rather than per year so the two shapes stay comparable. The
@@ -77,6 +77,8 @@ def gps_schedule(year_one_price: float = 175_000, horizon_years: int = 10) -> Do
     6 weeks x3, then every 2 months through year 2 and every 3 months thereafter,
     continuing until relapse with no protocol cap.
     """
+    if horizon_years <= 0:
+        raise ValueError("horizon_years must be positive")
     d = (
         weeks(0, 2, 4, 6, 8, 10)
         + weeks(14, 18, 22, 26, 30, 34)
@@ -85,19 +87,22 @@ def gps_schedule(year_one_price: float = 175_000, horizon_years: int = 10) -> Do
         + every(3, 24, horizon_years * 12)
     )
     return DosingSchedule.per_dose_from_year_one(
-        "GPS", d, year_one_price,
+        "GPS", [t for t in d if t < horizon_years * 12], year_one_price,
         note="REGAL protocol NCT04229979; dosed until relapse, no cap",
     )
 
 
 def continuous_schedule(name: str, per_month: float, price_per_dose: float,
                         horizon_years: int = 10, note: str = "") -> DosingSchedule:
-    """A steadily dosed oral agent. Use for SLS009 and similar.
+    """A regularly administered agent. Use for SLS009 and similar.
 
     `per_month` is administrations per month: 8.67 for twice weekly, 4.33 for weekly,
     30.4 for daily. Price per dose should be the cost of one administration.
     """
+    if per_month <= 0 or horizon_years <= 0:
+        raise ValueError("per_month and horizon_years must be positive")
     interval = 1.0 / per_month
     return DosingSchedule(name=name,
-                          dose_months=every(interval, 0.0, horizon_years * 12),
+                          dose_months=[t for t in every(interval, 0.0, horizon_years * 12)
+                                       if t < horizon_years * 12],
                           price_per_dose=price_per_dose, note=note)

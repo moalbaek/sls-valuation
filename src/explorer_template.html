@@ -84,7 +84,7 @@
     var horizon = capYears == null ? Infinity : capYears * 12, n = 0;
     for (var i = 0; i < doseMonths.length; i++) {
       var t = doseMonths[i];
-      if (t > horizon) break;
+      if (t >= horizon) break;
       n += survivalAt(s, t);
     }
     return n;
@@ -104,6 +104,7 @@
       var doses = expectedDoses(DATA.doseMonths, i.survival, cap);
       var rev = doses * perDose;
       var inSetting = (i.incidence.US + i.incidence.EU5) * i.share;
+      if (i.applyCR2Eligibility) inSetting *= cfg.cr2EligibleShare;
       var gate = gateShare(cfg.responderRate, i.key);
       var addressable = inSetting * gate;
       var tam = addressable * rev;
@@ -163,6 +164,7 @@
 
   function App() {
     var rr = useState(DATA.responderRateDefault), responderRate = rr[0], setRR = rr[1];
+    var ce = useState(DATA.cr2EligibleShareDefault), cr2Eligible = ce[0], setCR2Eligible = ce[1];
     var pr = useState(DATA.yearOnePriceDefault), price = pr[0], setPrice = pr[1];
     var it = useState(DATA.intoleranceDefault), intol = it[0], setIntol = it[1];
     var ic = useState(false), ignoreCaps = ic[0], setIgnoreCaps = ic[1];
@@ -171,9 +173,9 @@
     var th = useState(document.documentElement.dataset.theme), theme = th[0], setTheme = th[1];
 
     var res = useMemo(function () {
-      return compute({ responderRate: responderRate, yearOnePrice: price,
+      return compute({ responderRate: responderRate, cr2EligibleShare: cr2Eligible, yearOnePrice: price,
         intolerance: intol, ignoreCaps: ignoreCaps, applyEscape: applyEscape });
-    }, [responderRate, price, intol, ignoreCaps, applyEscape]);
+    }, [responderRate, cr2Eligible, price, intol, ignoreCaps, applyEscape]);
 
     var rows = res.lines.slice().sort(function (a, b) {
       var x = a[sortBy], y = b[sortBy];
@@ -194,17 +196,20 @@
         theme === "dark" ? "Light" : "Dark"),
       e("h1", null, DATA.asset + " — addressable market"),
       e("p", { className: "sub" },
-        "US + EU5. Gross TAM at 100% share, not a forecast and not an rNPV. " +
+        "US + EU5. Gross value at 100% uptake in the modeled settings. " +
         "Every figure recomputes from the controls below."),
 
       e("div", { className: "panel" },
         e("div", { className: "controls" },
-          e(Slider, { label: "REGAL responder rate", value: responderRate,
+          e(Slider, { label: "Assumed AML fraction above WT1 gate", value: responderRate,
             min: 0.5, max: 0.95, step: 0.01, onChange: setRR,
             display: pct(responderRate),
             hint: gateLog2 != null
               ? "Gate = " + Math.round(100 - responderRate * 100) + "th percentile of AML (log2 " + gateLog2.toFixed(2) + ")"
               : "" }),
+          e(Slider, { label: "CR2 transplant-ineligible share", value: cr2Eligible,
+            min: 0, max: 1, step: 0.01, onChange: setCR2Eligible, display: pct(cr2Eligible),
+            hint: "Applies only to CR2. 100% is an upper bound on this eligibility factor." }),
           e(Slider, { label: "Year-one price", value: price,
             min: 50000, max: 400000, step: 5000, onChange: setPrice,
             display: "$" + n0(price),
@@ -212,12 +217,12 @@
           e(Slider, { label: "Cannot tolerate incumbent", value: intol,
             min: 0, max: 0.5, step: 0.01, onChange: setIntol,
             display: pct(intol),
-            hint: "Applied to occupied and crowded settings only" })),
+            hint: "Applied to all settings other than open" })),
         e("div", { className: "toggles" },
           e("label", null,
             e("input", { type: "checkbox", checked: ignoreCaps,
               onChange: function (ev) { setIgnoreCaps(ev.target.checked); } }),
-            "Dose until relapse everywhere (remove protocol caps)"),
+            "Remove setting caps (10-year model horizon)"),
           e("label", null,
             e("input", { type: "checkbox", checked: applyEscape,
               onChange: function (ev) { setApplyEscape(ev.target.checked); } }),
@@ -227,8 +232,8 @@
         e(Kpi, { k: "Headline TAM", v: busd(res.totals.tam), d: "100% share" }),
         e(Kpi, { k: "After escape", v: busd(res.totals.afterEscape), d: "antigen presentation loss" }),
         e(Kpi, { k: "Uncontested", v: busd(res.totals.uncontested), d: "no incumbent to displace" }),
-        e(Kpi, { k: "Open settings", v: busd(res.totals.openOnly), d: "indications with nothing approved" }),
-        e(Kpi, { k: "Addressable", v: n0(res.totals.addressable), d: "patients/yr after gate" })),
+        e(Kpi, { k: "Open settings", v: busd(res.totals.openOnly), d: "settings classified as open" }),
+        e(Kpi, { k: "Addressable", v: n0(res.totals.addressable), d: "setting entries/yr after gate" })),
 
       e("div", { className: "panel" },
         e("div", { style: { fontSize: ".78rem", textTransform: "uppercase",
@@ -300,24 +305,23 @@
               e("strong", null, "Benchmark: "), l.benchmark || "none", e("br"),
               e("strong", null, "Duration: "),
               l.survival.kind === "cure"
-                ? (100 * l.survival.cured).toFixed(0) + "% cured, relapsers median " + l.survival.median.toFixed(1) + " mo"
+                ? (100 * l.survival.cured).toFixed(0) + "% modeled PFS plateau, remaining group median " + l.survival.median.toFixed(1) + " mo"
                 : "median " + l.survival.median + " mo",
-              ", cap ", l.cap == null ? "none" : l.cap + " yr",
+              ", cap ", ignoreCaps || l.cap == null ? "none within model horizon" : l.cap + " yr",
               " → ", l.doses.toFixed(1), " expected doses", e("br"),
               l.notes ? e("span", null, e("strong", null, "Notes: "), l.notes) : null));
         })),
 
       e("div", { className: "panel caveat" },
         e("p", { className: "note", style: { margin: 0 } },
-          e("strong", null, "What this is not. "),
-          "A gross TAM at full market share with no probability of success, no time " +
-          "discounting, no launch timing and no competitive share assumptions. Several " +
-          "funnel fractions are estimates rather than registry data. The responder rate " +
-          "has never been published by REGAL and is an assumption. Read the confidence " +
-          "column and the per-indication notes before quoting any number. ",
+          e("strong", null, "Reading these figures. "),
+          "Gross TAM values annual setting entries at full uptake and one assumed price across regions. " +
+          "A patient may enter several settings. The AML expression gate, GPS price and market carve-outs " +
+          "are assumptions. REGAL reported an overall-survival benefit in transplant-ineligible CR2+ AML. " +
+          "All expansion settings require separate evidence. ",
           e("br", null), e("br", null),
           e("strong", null, "How this was made. "),
-          "Written by Claude (Anthropic) in a working session, directed and reviewed "  +
+          "Originally written by Claude (Anthropic) in a working session, directed and reviewed "  +
           "by the author. Every number rebuilds from committed data; the repository "  +
           "logs the errors found and corrected along the way. Use at your own risk: "  +
           "no warranty, and not investment advice. Written December 2026 by an amateur " +

@@ -46,8 +46,8 @@ def test_cure_fraction_plateaus_at_cured_share():
     assert s.at(10_000) == pytest.approx(0.59, abs=1e-9)
 
 
-def test_cure_fraction_from_incidence_matches_all_series():
-    # 180-patient ALL series: 41% ever relapse, 32.4% by 12 months.
+def test_cure_fraction_from_incidence_round_trips():
+    # Synthetic relapse-only curve; not a PFS estimate in the presence of competing deaths.
     s = CureFraction.from_incidence(ever_relapse=0.41, relapsed_by=0.324, by_months=12)
     assert s.cured == pytest.approx(0.59)
     assert 1 - s.at(12) == pytest.approx(0.324, abs=1e-6)
@@ -87,9 +87,9 @@ def test_higher_responder_rate_never_shrinks_the_gate():
 
 # ------------------------------------------------------------------------ totals
 GOLDEN = {  # at the shipped defaults: 80% responder rate, $175k, 15% intolerance
-    "tam_musd": 23_211,
-    "tam_after_escape_musd": 17_505,
-    "uncontested_musd": 5_974,
+    "tam_musd": 18_604,
+    "tam_after_escape_musd": 14_075,
+    "uncontested_musd": 5_116,
 }
 
 
@@ -136,6 +136,7 @@ def test_explorer_data_matches_the_engine():
     for got, want in zip(payload["indications"], inds):
         assert got["key"] == want.key
         assert got["label"] == want.label
+        assert got["applyCR2Eligibility"] == want.apply_cr2_eligibility
         assert got["share"] == pytest.approx(want.share_reaching_setting)
         assert got["cap"] == want.cap_years
         assert got["escape"] == pytest.approx(want.escape_discount)
@@ -146,7 +147,10 @@ def test_explorer_data_matches_the_engine():
                     reason="explorer not built")
 def test_explorer_schedule_matches_the_engine():
     payload = _explorer_payload()
-    sched = gps_schedule()
+    scenario = load_scenario("gps")
+    sched = scenario.schedule
+    assert payload["cr2EligibleShareDefault"] == scenario.cr2_eligible_share
+    assert payload["yearOnePriceDefault"] == sched.doses_in_year(1) * sched.price_per_dose
     assert payload["dosesYearOne"] == sched.doses_in_year(1)
     assert len(payload["doseMonths"]) == len(sched.dose_months)
     for a, b in zip(payload["doseMonths"], sched.dose_months):
@@ -157,7 +161,7 @@ def test_footer_rates_are_patient_weighted_not_column_means():
     """The totals row must weight Gate and $/patient by patients.
 
     A plain column mean would weight mesothelioma's ~1,000 patients the same as
-    breast's 162,500 and overstate both rates badly. The explorer and the Markdown
+    breast's 142,548 and overstate both rates badly. The explorer and the Markdown
     report both derive these from the sums, so pin the relationship here.
     """
     p = portfolio()
@@ -166,12 +170,11 @@ def test_footer_rates_are_patient_weighted_not_column_means():
     gate_w = t["addressable"] / t["patients_in_setting"]
     rev_w = t["tam_musd"] * 1e6 / t["addressable"]
 
-    assert gate_w == pytest.approx(0.3927, abs=5e-4)
-    assert rev_w == pytest.approx(206_811, rel=1e-3)
+    assert gate_w == pytest.approx(0.3728, abs=5e-4)
+    assert rev_w == pytest.approx(201_584, rel=1e-3)
 
-    # The guarded error: a column mean puts the gate at 66.4%, because ovarian
-    # (98.8% of 26,880) and mesothelioma (94.2% of 1,040) count as much as breast
-    # (20.7% of 162,500). That is 27 points too high.
+    # The guarded error: a column mean puts the gate at 66.1% because every setting contributes equally, even though
+    # the number of people in each setting differs by orders of magnitude.
     naive_gate = sum(l.gate_share for l in p.lines) / len(p.lines)
     assert naive_gate - gate_w > 0.25
 
@@ -183,3 +186,41 @@ def test_footer_rates_are_patient_weighted_not_column_means():
     # And the weighted rates must reconstruct the totals they came from.
     assert gate_w * t["patients_in_setting"] == pytest.approx(t["addressable"])
     assert rev_w * t["addressable"] / 1e6 == pytest.approx(t["tam_musd"])
+
+def test_cap_excludes_next_anniversary_and_short_horizons():
+    sched = gps_schedule(horizon_years=1)
+    assert len(sched.dose_months) == 14
+    assert max(sched.dose_months) < 12
+    s = Exponential(12)
+    assert expected_doses([0, 6, 12], s, 1) == pytest.approx(1 + s.at(6))
+
+
+def test_cr2_transplant_filter_changes_only_its_intended_row():
+    base = portfolio().lines
+    half = portfolio(cr2_eligible_share=0.5).lines
+    assert sum(line.indication.apply_cr2_eligibility for line in base) == 1
+    for original, adjusted in zip(base, half):
+        factor = 0.5 if original.indication.apply_cr2_eligibility else 1.0
+        assert adjusted.patients_in_setting == pytest.approx(original.patients_in_setting * factor)
+        assert adjusted.tam_after_escape == pytest.approx(original.tam_after_escape * factor)
+
+
+def test_exports_describe_effective_scenario():
+    line = portfolio(ignore_caps=True, apply_escape_discount=False).lines[0].as_row()
+    assert line["cap_years"] is None
+    assert line["escape_discount"] == 0
+
+
+def test_verified_cohorts_and_all_pfs():
+    import csv
+
+    with (ROOT / "data/reference/wt1_tumor_normal.csv").open() as f:
+        rows = {r["indication"]: r for r in csv.DictReader(f)}
+    assert rows["Soft tissue sarcoma"]["n_tum"] == "258"
+    assert rows["Uterine carcinosarcoma"]["n_tum"] == "57"
+    assert rows["AML"]["fold_median"] == ""
+    p = portfolio()
+    assert p.scenario.gate.share("Soft tissue sarcoma") == pytest.approx(89 / 258, abs=0.00005)
+    curve = next(i.survival for i in p.indications if i.key == "ALL")
+    assert curve.at(10.5) == pytest.approx(0.5, abs=1e-5)
+    assert curve.at(120) == pytest.approx(0.309, abs=1e-5)

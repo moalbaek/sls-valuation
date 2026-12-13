@@ -1,18 +1,10 @@
-"""Derive the biomarker gate from the REGAL responder rate.
-
-Logic: REGAL enrolled AML CR2 patients without selecting on WT1. If a fraction R of them
-benefit, then the WT1 level at which GPS works is the (100-R)th percentile of the AML
-distribution, not the median. Set the gate there and ask what share of each other
-indication's tumors clear it.
-
-By construction AML's own share equals R, which is the self-consistency check.
-"""
+"""Tabulate hypothetical AML WT1 percentile gates across tumor cohorts."""
 import json
 import numpy as np
 import pandas as pd
 
 d = json.load(open("toil_wt1_raw.json"))
-codes = json.load(open("toil_codes.json"))
+codes = {} if d.get("phenotype_encoding") == "text" else json.load(open("toil_codes.json"))
 expr, meta, fields = d["expr"], d["meta"], d["fields"]
 
 
@@ -44,7 +36,7 @@ FRAG = {
     "Soft tissue sarcoma": "Sarcoma", "Breast": "Breast Invasive",
     "Kidney clear cell": "Kidney Clear Cell", "Pancreatic": "Pancreatic",
 }
-vals = {k: tum[tum[DIS].fillna("").str.contains(v, case=False)].wt1.values
+vals = {k: tum[tum[DIS].fillna("").str.startswith(v)].wt1.values
         for k, v in FRAG.items()}
 
 # MDS and ALL are not in TCGA. Bridge them off AML using pooled WT1 overexpression

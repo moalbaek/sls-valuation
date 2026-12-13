@@ -2,7 +2,11 @@
 
 Every material error found in this analysis and what it did to the numbers. Kept because
 the size of the corrections is itself information about how much confidence the output
-deserves — the largest single fix moved one indication by 56x.
+deserves. The largest early change was to an expression ratio.
+
+The first twelve entries record the original audit. Numerical effects in those entries
+refer to the model version at the time. For the current inputs, see the
+[December 2026 audit](#december-13-2026-source-audit).
 
 Roughly in order of magnitude.
 
@@ -67,8 +71,7 @@ stated rule rather than a judgement call.
 **The error.** The model capped dosing at a fixed number of years and implicitly justified
 it as a clinical limit.
 
-**The fix.** There is no clinical reason to stop dosing a vaccine with a benign AE profile
-in a patient still in remission. The REGAL protocol doses **until relapse**. The cap is a
+**The fix.** Clinical stopping rules and tolerability beyond the trial remain uncertain. The REGAL protocol doses **until relapse**. The cap is a
 **payer/economic** assumption about reimbursement duration, not a clinical one, and is now
 labeled that way in both the code (`cap_years`) and the explorer UI.
 
@@ -103,7 +106,7 @@ proportionally more valuable.
 analysis. It is not a response rate and never was.
 
 Actual REGAL: n=126, median OS **24.0 vs 14.7 months**, HR **0.59**, p=0.035, final readout
-**18 November 2026**.
+**17 November 2026**.
 
 The 80% figure survives in the model only as a **user-set biomarker gate parameter**
 defaulting to 0.80, at the user's explicit request, and is labeled as an assumption rather
@@ -131,14 +134,11 @@ Flagged by the user.
 **The error.** Normal-tissue WT1 expression was framed as a toxicity risk for expansion
 indications.
 
-**The fix.** The user's objection was decisive: *REGAL patients have that tissue too and
-had no AEs.* Systemic tolerance to a self-antigen is a property of the **patient**, not of
-the tumor, so it does not vary by indication and cannot be an expansion-specific risk.
+**The fix.** REGAL reported predominantly mild to moderate treatment-related AEs.
+Expression in normal tissues alone does not establish a safety concern, or a mechanism
+of reduced efficacy. The verified RNA ratios are descriptive. Neither an antigen sink nor
+a patient-level therapeutic window was measured.
 
-What *does* vary by indication is the **local antigen sink** — a tumor adjacent to a
-WT1-expressing normal compartment competes with it for T-cell attention. Mesothelioma
-against pleura and ovarian against ovary/peritoneum are the cases that matter. Rewritten as
-a per-indication differential.
 
 ---
 
@@ -146,14 +146,14 @@ a per-indication differential.
 
 Three independent bugs, each producing false near-total coverage:
 
-- **Percentile rank is per-allele.** ~2% of any peptide set passes a 2% threshold for every
-  allele, making "allele is hit" near-tautological. Needs absolute affinity thresholds.
+- **Percentile rank is per-allele.** the 2% threshold applies to a reference distribution. Sweeping many windows can make
+  allele-level hit counts saturate. Needs absolute affinity thresholds.
 - **Sweeping all 2,399 alleles** lets the pan-allele predictor extrapolate onto thousands of
   rare variants. Panel restricted to alleles reaching ≥1% frequency somewhere: 124 alleles.
 - **HLA-E and HLA-G** were in the frequency table. Non-classical, do not present to CD8.
   Excluded.
 
-**Effect.** 2390/2399 alleles "hit" → **13 of 124**. Coverage 100% → **45-57%**.
+**Effect.** The strict single-peptide A/B analysis found 13 hits among 124 common alleles. Person-level coverage depends on the specified panel and population.
 
 ---
 
@@ -184,9 +184,8 @@ Myeloma was evaluated as a candidate indication and came out **negative**. Do no
 ## 12. Reliability bound labeled backwards
 
 In the CellGemma work that preceded the TAM model, within-compound prediction agreement was
-labeled a reliability **floor**. It is a **ceiling** — agreement between two predictions of
-the same perturbation bounds how well the model could possibly do on different ones.
-Renamed.
+labeled a reliability bound. This statistic describes repeat agreement. Inferring an
+upper or lower bound on accuracy would require an error model and external observations.
 
 ---
 
@@ -197,3 +196,19 @@ from re-deriving a number that looked plausible (post-transplant RFS, the REGAL 
 coverage saturation). Two came from unit checks. That ratio is worth remembering when
 reading the current output: it has been wrong repeatedly, in both directions, and there is
 no reason to think this is the last correction.
+
+## December 13, 2026 source audit
+
+Entries 1–12 above describe earlier model versions. Their totals, ratio estimates and clinical interpretation are historical.
+
+| Finding | Correction and default impact |
+|---|---|
+| Ovarian histology | A whole-ovary incidence denominator had been treated as serous. Apply epithelial, serous, advanced-stage and platinum response fractions in sequence. Including refreshed incidence and cap accounting, gross ovarian TAM moves from $5.06B to $2.65B. |
+| Geography and overlapping rows | Rebuild five solid-tumor sites from country-level GLOBOCAN 2024 incidence. Deduct carcinosarcoma from the broad corpus-uteri proxy. Breast gross falls from $7.52B to $6.36B including cap accounting. |
+| WT1 sample selection and units | Substring matching included 57 uterine carcinosarcomas in the 315-sample sarcoma group. The corrected default gate is 89/258 (34.50% vs 38.10%). Reversing the log transform before computing fold change also reveals a zero normal denominator for AML. The earlier finite 449× and 852× figures were ratios of shifted counts. |
+| REGAL populations and timing | November 17 was the topline date. The result was sponsor-reported OS, and GPS remained investigational. The initial WT1 screening rule changed after the first 20 patients. Broad CR2 is an upper bound on the transplant-eligibility factor. At 50% the gross CR2 scenario is $373M. |
+| Calendar boundaries | A one-year cap included a dose at the start of year two even though year-one price excluded that dose. All capped windows now exclude the end date. Removing caps retains the same ten-year horizon. |
+| ALL | One minus cumulative relapse incidence included people who died without relapse. Fit the published PFS median and ten-year PFS landmark. Classify the combined row as partly occupied given the labeled blinatumomab MRD subset. |
+| SLS009 | ASH 2026 abstract 5155 gives 4.8 months overall median survival at 30 mg IV twice weekly and 8.8 months in the TP53-mutated subgroup. The stub previously assigned 8.8 months to the whole selected-dose cohort. |
+
+Source links, population definitions and unresolved inputs are in [DATA_SOURCES.md](DATA_SOURCES.md). At the same $175,000 price, 80% AML gate and 15% carve-out, gross TAM moves from $23.21B to $18.60B and modeled uncontested TAM from $5.97B to $5.12B.

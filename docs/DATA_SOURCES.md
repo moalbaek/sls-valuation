@@ -1,120 +1,58 @@
-# Data sources
+# Data sources and unresolved inputs
 
-Every external input, where it came from, how it was pulled, and what it is trusted for.
-Anything not listed here is an assumption, and assumptions live in
-`data/indications/*.yaml` with a `confidence` field and a `notes` string.
+Evidence checked on December 13, 2026. The YAML contains the values used by the build. Population estimates, observed trial endpoints and commercial assumptions have different denominators.
 
-## Sequence and epitope
+## Annual incidence
 
-| Source | Used for | Access |
-|---|---|---|
-| **UniProt P19544** | Canonical WT1, 449 aa. All four GPS peptides are derived from it by position. | REST, `analysis/hla/gps_peptides.py` |
-| **IEDB** epitope records 158523, 868809, 2187755, 2187797 | Independent confirmation that each derived sequence matches a record whose cited references are the galinpepimut-S trial papers. | web lookup, hard-coded with ID |
-| **IEDB** allele frequency tables | Population coverage by ancestry (Hardy-Weinberg). | bundled with the IEDB population-coverage tool |
+For five solid-tumor sites the model uses **estimated new cases in calendar 2024** from the September 2026 GLOBOCAN country fact sheets. Read the incidence **number** column on page 2. Breast counts are female breast cancer. EU5 here includes the UK and uses metropolitan France. The country sheets can be revised, so the transcribed figures and vintage are recorded below.
 
-Self-validating check: P19544[126:134] must equal `RMFPNAPYL`. `gps_peptides.py` asserts
-this and asserts that both heteroclitic substitutions revert cleanly to native WT1.
+| Population | Breast | Ovary | Corpus uteri | Mesothelioma | Kidney (C64) |
+|---|---:|---:|---:|---:|---:|
+| [US](https://gco.iarc.who.int/media/globocan/factsheets/populations/840-united-states-of-america-fact-sheet.pdf) | 289,475 | 20,820 | 66,847 | 3,216 | 73,601 |
+| [France](https://gco.iarc.who.int/media/globocan/factsheets/populations/250-france-metropolitan-fact-sheet.pdf) | 62,713 | 5,675 | 8,820 | 1,375 | 13,662 |
+| [Germany](https://gco.iarc.who.int/media/globocan/factsheets/populations/276-germany-fact-sheet.pdf) | 71,600 | 8,452 | 11,766 | 1,814 | 16,263 |
+| [Italy](https://gco.iarc.who.int/media/globocan/factsheets/populations/380-italy-fact-sheet.pdf) | 56,432 | 5,518 | 9,505 | 1,887 | 11,886 |
+| [Spain](https://gco.iarc.who.int/media/globocan/factsheets/populations/724-spain-fact-sheet.pdf) | 31,226 | 3,759 | 7,700 | 543 | 8,089 |
+| [UK](https://gco.iarc.who.int/media/globocan/factsheets/populations/826-united-kingdom-fact-sheet.pdf) | 58,748 | 6,448 | 11,046 | 2,873 | 15,944 |
+| **EU5 sum** | **280,719** | **29,852** | **48,837** | **8,492** | **65,844** |
 
-**Caution.** The IEDB frequency tables ship as pickles. They were opcode-scanned before
-loading (`collections.OrderedDict` only, benign). Do not unpickle them blind.
-
-## Binding prediction
-
-**MHCflurry 2.5.40**, CPU-only, pan-allele class I. 379,042 predictions over every 8-11mer
-window of the four GPS peptides against 124 alleles reaching ≥1% frequency in at least one
-ancestry. `analysis/hla/run_class1.py`.
-
-Trusted for: relative ranking of alleles, and the native-vs-analog comparison, where both
-legs run through the same model and systematic error cancels.
-
-Not trusted for: absolute response prediction. Binding is necessary and nowhere near
-sufficient for a self-antigen. Class II is not covered at all — MHCflurry is class I only.
-
-## Expression
-
-**UCSC Xena TOIL** is the only expression source the model's ratios use.
-
-This matters more than anything else in this file. TOIL reprocesses TCGA tumors and GTEx
-normals through a single pipeline, so tumor and normal are on the same scale. Mixing TCGA
-RSEM with Human Protein Atlas nTPM produces ratios that are arithmetically valid and
-biologically meaningless — see [CORRECTIONS.md](CORRECTIONS.md#1-rsem-vs-ntpm), where that
-error moved ovarian by a factor of 56.
-
-- `analysis/wt1/toil_wt1.py` — pull WT1 per sample
-- `analysis/wt1/toil_ratios.py` — tumor:normal and tumor:adjacent-normal fold changes
-- `analysis/wt1/selected_ratios.py` — the same for the biomarker-selected subset
-- `analysis/wt1/responder_gate.py` — maps a responder rate to a WT1 percentile threshold,
-  producing `data/reference/wt1_gate_lookup.csv`
-
-Two traps, both of which silently return empty rather than erroring:
-
-1. AML samples are `Primary Blood Derived Cancer - Peripheral Blood`, not `Primary Tumor`.
-2. Xena phenotype fields return integer codes; decode with `xena.field_codes`.
-
-**Human Protein Atlas** and **GTEx** are used only for the qualitative normal-tissue
-expression pattern in [WT1_BIOLOGY.md](WT1_BIOLOGY.md) and
-[DISCLOSURE_AUDIT.md](DISCLOSURE_AUDIT.md). They are never divided into TCGA values.
-
-**cBioPortal** (TCGA PanCancer Atlas; BeatAML `aml_ohsu_2022`) for the ASXL1 mechanism
-test in `analysis/beataml/mech_test.py`. Note the sample list id is
-`aml_ohsu_2022_rna_seq_mrna` — the `_v2_` form that appears in older documentation is
-invalid.
-
-**BeatAML drug-response data is Git-LFS** and could not be fetched in this environment, so
-the ASXL1/alvocidib hypothesis was tested against published results plus a cBioPortal
-expression proxy rather than against the primary ex-vivo data.
-
-## Trial and clinical
-
-| Source | Used for |
+| Model row | Conversion or outstanding evidence |
 |---|---|
-| **ClinicalTrials.gov NCT04229979** (REGAL) | Design, endpoints, and inclusion criterion 6 (transplant-ineligible only). Retrieved via the Clinical Trials MCP tool. |
-| **PubMed / PMC** | RFS and comparator benchmarks per indication. Abstracts where full text was unavailable. |
-| **PMID 37916386** (Haematologica 2023) | ASXL1 associated with alvocidib sensitivity, n=45 high-risk MDS, p=0.0100. |
+| AML, all three settings | Retains the adult US 21,000 and EU5 16,000 from the sponsor's slide 4, which cites a **2020 GlobalData forecast**. The 12–15% CR2 fraction is a sponsor adaptation of Kurosawa. The paper studied outcomes after first relapse. An independently estimated all-age US 2026 count is 22,720. [Sponsor deck](https://s203.q4cdn.com/139585304/files/doc_presentations/2026/Feb/03/Sellas-Corporate-Overview-February-2026.pdf#page=4) · [Kurosawa](https://haematologica.org/article/view/5781) · [NCI/SEER](https://seer.cancer.gov/statfacts/html/amyl.html) |
+| Ovarian, serous | US data give ~90% epithelial, 52% of epithelial tumors serous, and 51%/29% of serous cases at stage III/IV. Multiply those conditional fractions by an **assumed** 75% platinum CR/PR: 0.90 × 0.52 × 0.80 × 0.75 = 0.2808. Applying historic US subtype shares to EU5 and applying TCGA high-grade serous expression to all serous cases are extrapolations. Changes in assignment of primary site to fallopian tube affect comparability over time. [Histology and stage](https://pmc.ncbi.nlm.nih.gov/articles/PMC6621554/) · [TCGA cohort](https://www.nature.com/articles/nature10166) |
+| Mesothelioma, pleural | Uses ~80% pleural, then assumes 15% have surgery and 85% of these achieve macroscopic complete resection. MARS 2 found shorter survival through two years for extended pleurectomy/decortication plus chemotherapy than chemotherapy alone. Contemporary surgical volumes would improve this row. [Site distribution](https://www.cancer.org/cancer/types/malignant-mesothelioma/about/what-is-malignant-mesothelioma.html) · [MARS 2](https://pubmed.ncbi.nlm.nih.gov/38740044/) |
+| Endometrial and uterine carcinosarcoma | US 2,300 / EU5 2,200 carcinosarcoma cases remain rough estimates. Deduct them from corpus uteri before applying 20% high risk to the remainder. Other uterine histologies remain in that proxy. Stage I–II at 50% is assumed for carcinosarcoma. The cited 1.36 per 100,000 is a 2017 rate. Multiplying an age-adjusted rate by population does not recover the observed count. [USCS study](https://pmc.ncbi.nlm.nih.gov/articles/PMC8829560/) |
+| Renal, clear cell | Use kidney-site counts × ~70% clear cell × an assumed 17% who reach the high-risk resected setting. The trial's eligibility criteria define the setting but do not measure that fraction of incident cases. [ACS histology](https://www.cancer.org/cancer/types/kidney-cancer.html) |
+| Breast | The 25% high-risk postoperative share and transfer of the unselected TCGA expression distribution are assumptions. US 2026 ACS projects 321,910 female cases versus 289,475 for the 2024 GLOBOCAN basis. Use consistent incidence years when revising the two regions. [ACS 2026](https://www.cancer.org/content/dam/cancer-org/research/cancer-facts-and-statistics/annual-cancer-facts-and-figures/2026/2026-cancer-facts-and-figures.pdf) |
+| ALL and soft tissue sarcoma | ACS 2026 US estimates are 6,250 ALL (all ages) and 13,910 soft tissue sarcomas. EU5 5,000 and 19,000 are retained approximations. The ALL duration series was adult. Sarcoma expression covers a limited set of adult histologies. [ALL](https://www.cancer.org/cancer/types/acute-lymphocytic-leukemia/about/key-statistics.html) · [Sarcoma](https://www.cancer.org/cancer/types/soft-tissue-sarcoma/key-statistics.html) |
+| MDS | US 16,000, EU5 20,000, the 12% transplant fraction and the borrowed AML LFS landmark are provisional. ACS notes published US estimates of about 10,000 and higher. Direct transplant counts would better capture the setting. [ACS](https://www.cancer.org/cancer/types/myelodysplastic-syndrome/about/key-statistics.html) |
 
-Published figures carried into the model, with the source recorded in each indication's
-`notes` field:
+## Trials, competition and duration
 
-- **QUAZAR** oral azacitidine AML maintenance: RFS 10.2 vs 4.8 months, median 12 cycles on
-  treatment. The main efficacy benchmark for the AML maintenance comparison.
-- **Post-transplant AML**: 2-year leukaemia-free survival ~55%, fitted as a landmark rather
-  than a quoted median. This is what forced the 18 → 28 month correction.
-- **ALL**: a 180-patient series giving relapse 32.4% at 1 year, 40.0% at 5 years, 41% at
-  10 years. Plateau after 5 years, so fitted as a cure fraction (59% cured, relapsers
-  median 5.3 months). 79% of relapses fall inside 12 months.
-- **MDS**: unresolved. Reported RFS spans 5-80 months depending on IPSS-R stratification
-  and conditioning intensity. Carried as low confidence with no defensible point estimate.
-- **HLA LOH**: pan-cancer 17-18%, total genetic immune escape 24-26% (Nature Genetics 2023,
-  n=6,319). Post-transplant HLA loss 23% haploidentical / 12% MMUD / 4% MUD / 0% cord.
-  Class II downregulation 30-50% at post-transplant AML relapse.
+| Setting | Evidence and application |
+|---|---|
+| REGAL AML CR2+ | Sponsor-reported randomized OS, 126 participants, 80 deaths, 24.0 vs 14.7 months, HR 0.59, two-sided p=0.035. November 17, 2026. GPS was investigational. The historical WT1 entry amendment and registry vs publication endpoint classifications are detailed in the [disclosure audit](DISCLOSURE_AUDIT.md). [SEC exhibit](https://www.sec.gov/Archives/edgar/data/1390478/000110465926128825/tm2629947d1_ex99-1.htm) · [Design paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC11760237/) · [Registry](https://clinicaltrials.gov/study/NCT04229979) |
+| Earlier GPS AML | CR1, WT1-positive, 22 treated. Nine of 14 tested had an immune response in at least one assay. Median DFS of 16.9 months starts at CR1. Neither statistic estimates who benefited in REGAL. The design paper also describes 10 CR2 GPS patients vs 15 historical controls (PFS 10.5 vs 4.3 months, p=0.19). The modeled 12-month duration is a scenario. [CR1 study](https://pubmed.ncbi.nlm.nih.gov/29386195/) · [CR2 comparison](https://pmc.ncbi.nlm.nih.gov/articles/PMC11760237/) |
+| AML CR1 | QUAZAR median OS 24.7 vs 14.8 months and RFS 10.2 vs 4.8, after intensive chemotherapy. Benchmark for oral azacitidine. [Randomized trial](https://doi.org/10.1056/NEJMoa2004444) |
+| AML/MDS post-transplant | The 55% LFS at 24 months is a scenario sensitive to disease risk, conditioning and donor mix. Its fitted exponential median is 27.8 months. The MDS row borrows that curve. A selected AML/MDS cohort receiving donor lymphocyte infusion had two-year LFS of 67%. [DLI cohort](https://doi.org/10.3324/haematol.2024.287206) |
+| ALL | In 180 adult transplant recipients, median PFS was 10.5 months, ten-year PFS 30.9%, relapse incidence 41%, and nonrelapse mortality 28%. Blinatumomab achieved a complete MRD response in 88/113 evaluable patients in a separate study and has a US indication in CD19-positive B-precursor ALL in CR1/CR2 with MRD ≥0.1%. [Transplant cohort](https://pmc.ncbi.nlm.nih.gov/articles/PMC8266681/) · [MRD trial](https://pubmed.ncbi.nlm.nih.gov/29358182/) · [FDA label](https://www.accessdata.fda.gov/drugsatfda_docs/label/2024/125557s029lbl.pdf) |
+| Ovarian | SOLO1 PFS HR 0.30 in BRCA-mutated disease. PRIMA PFS HR 0.62 in its overall trial population. US first-line niraparib maintenance labeling specifies HRD-positive disease. [SOLO1](https://pubmed.ncbi.nlm.nih.gov/30345884/) · [PRIMA](https://pubmed.ncbi.nlm.nih.gov/31562799/) · [US label](https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/214876Orig1s006lbl.pdf) |
+| Mesothelioma | The randomized postoperative GPS study reported PFS 10.1 vs 7.4 and OS 22.8 vs 18.3 months. These descriptive differences come from a small trial. Its control used adjuvants alone. [Trial](https://pubmed.ncbi.nlm.nih.gov/28972039/) |
+| Endometrial | KEYNOTE-B21, high-risk disease after curative-intent surgery, DFS HR 1.02 (95% CI 0.79–1.32) in the overall population. [Trial](https://pubmed.ncbi.nlm.nih.gov/39284383/) |
+| Breast | monarchE applies to selected HR-positive/HER2-negative disease. T-DXd gained a US adjuvant indication in May 2026 for qualifying residual invasive HER2-positive disease. [monarchE](https://pubmed.ncbi.nlm.nih.gov/41110697/) · [FDA decision](https://www.fda.gov/drugs/cancer-approvals/fda-approves-two-separate-indications-fam-trastuzumab-deruxtecan-nxki-her2-positive-early-stage) |
+| Kidney | KEYNOTE-564 randomized 994 participants. OS HR 0.62, DFS HR 0.72 at the prespecified OS analysis. A later update reported DFS HR 0.71. US approval of belzutifan plus pembrolizumab in June 2026 adds a comparator for eligible patients. [OS analysis](https://doi.org/10.1056/NEJMoa2312695) · [Five-year analysis](https://pubmed.ncbi.nlm.nih.gov/42648402/) · [FDA decision](https://www.fda.gov/drugs/cancer-approvals/fda-approves-belzutifan-pembrolizumab-adjuvant-treatment-renal-cell-carcinoma) |
 
-**Incidence** figures are SEER and equivalent EU registry estimates for US + EU5, entered
-per indication in `data/indications/gps.yaml` rather than pulled live. They are the least
-interesting number in the model and the easiest to check.
+The 15% commercial carve-out is an assumption. Observed permanent discontinuation due to adverse reactions provides context: **8%** for Onureg in QUAZAR, **11%** for niraparib in HRD-positive PRIMA patients, **19%** for abemaciclib plus endocrine therapy in monarchE, and **21%** for pembrolizumab in KEYNOTE-564. These are treated, selected populations with multiple alternative therapies. Their discontinuation rates do not measure the share of all incident patients available to GPS. US labeling also does not establish EU5 access. [Onureg](https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=0e95e33f-8aba-4f19-b332-2416580d358b) · [Zejula](https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/214876Orig1s006lbl.pdf) · [Verzenio](https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/208716s021lbl.pdf) · [Keytruda](https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/125514s194lbl.pdf)
 
-## Pricing
+## Molecular inputs
 
-`price_per_year` defaults to **$175,000**, the user's stated anchor for IO maintenance
-therapy pricing, not an observed SELLAS figure. `per_dose_from_year_one` derives $12,500
-per dose from $175k ÷ 14 year-one doses under the REGAL schedule, which is what lets
-duration modeling work at all. Everything downstream scales linearly in price, so it is
-exposed as a slider in the explorer.
+- **WT1.** Xena Toil RSEM normalized count, log2(count + 1), with decoded TCGA/GTEx phenotype. Tumor cohorts and reference tissue medians are listed in [the reference table](../data/reference/wt1_tumor_normal.csv). Protocol-defined peptides can be checked directly against the [MSK trial protocol, p. 6](https://cdn.clinicaltrials.gov/large-docs/37/NCT01827137/Prot_SAP_000.pdf#page=6). [Xena metadata](https://toil.xenahubs.net/download/TcgaTargetGtex_RSEM_Hugo_norm_count.json) · [HPA tissue data](https://v25.proteinatlas.org/ENSG00000184937-WT1)
+- **MDS/ALL expression bridge.** Pooled expression prevalence was 66.31% AML, 66.70% MDS, and 73.95% ALL, with high heterogeneity. Scaling every TCGA AML threshold by these ratios is a model assumption. [Meta-analysis](https://doi.org/10.1186/s40001-026-04421-w)
+- **Escape.** LILAC studied 6,319 tumors. Genetic immune escape involved several pathways and varied by primary vs metastatic setting and histology. Chromophobe kidney cancer is distinct from clear cell. A separate study found reduced class II expression in 17/34 post-transplant AML relapses. The 10%, 25% and 50% discounts are unvalidated GPS scenarios. [LILAC](https://www.nature.com/articles/s41588-023-01367-1) · [Paired AML specimens](https://doi.org/10.1056/NEJMoa1808777)
+- **HLA.** The committed MHCflurry outputs summarize affinity predictions and IEDB frequency calculations. The large raw prediction matrix and IEDB frequency input are external dependencies. Coverage assumptions and thresholds are documented in [HLA_COVERAGE.md](HLA_COVERAGE.md).
 
-## Reproducing
+## SLS009
 
-```
-pip install -r requirements.txt
-python3 scripts/build_tam.py --asset gps
-python3 scripts/build_explorer.py
-pytest tests/ -q
-```
+ASH abstract 5155 reports the completed single-arm azacitidine/venetoclax/tambiciclib study after venetoclax failure. Of 62 enrolled, 59 were efficacy-evaluable and 20 responded (3 CR, 9 CRi, 8 MLFS). At 30 mg IV twice weekly, ORR was 40% and median OS 4.8 months. Monocytic and TP53-mutated subgroup figures are separate. The earlier 8.8-month result in the 10-Q describes a less-pretreated cohort. Maiti reported 2.4 months in a separate historical series of 41 patients. Such comparisons cannot establish a treatment effect. [ASH abstract](https://onlineprogram.hematology.org/paper-details.aspx?pid=682751) · [10-Q](https://www.sec.gov/Archives/edgar/data/1390478/000139047826000020/sls-20260930.htm) · [Historical series](https://haematologica.org/article/view/9775)
 
-`scripts/` runs off the committed `data/reference/*.csv`, so it needs no network. The
-`analysis/` scripts do hit the network and are slow; they are kept for provenance, not for
-the build path.
-
-## What is deliberately absent
-
-No proprietary datasets, no paywalled extractions, no SELLAS non-public material. Every
-input above is publicly retrievable, which is the point — the whole model should be
-reproducible by someone who distrusts it.
+The ASXL1 prevalence gate and price are placeholders. The ASXL1/alvocidib study tested **another compound** ex vivo in high-risk MDS samples. The archived BeatAML analysis compares steady-state expression in 63 mutation-positive and 608 other samples. Neither supplies a clinical treatment-selection cutoff for tambiciclib. [Alvocidib paper](https://pubmed.ncbi.nlm.nih.gov/37916386/) · [BeatAML snapshot](../analysis/beataml/asxl1_mechanism_beataml.json)

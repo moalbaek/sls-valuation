@@ -17,7 +17,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from slsval import load_indications, load_scenario  # noqa: E402
-from slsval.dosing import gps_schedule  # noqa: E402
 
 TEMPLATE = ROOT / "src" / "explorer_template.html"
 OUT = ROOT / "tam_explorer.html"
@@ -48,12 +47,13 @@ def survival_spec(ind) -> dict:
 def main() -> int:
     scenario = load_scenario("gps")
     inds = load_indications("gps")
-    sched = gps_schedule(year_one_price=175_000)
+    sched = scenario.schedule
 
     payload = {
         "asset": scenario.asset,
         "doseMonths": [round(t, 6) for t in sched.dose_months],
-        "yearOnePriceDefault": 175_000,
+        "yearOnePriceDefault": sched.price_per_dose * sched.doses_in_year(1),
+        "cr2EligibleShareDefault": scenario.cr2_eligible_share,
         "dosesYearOne": sched.doses_in_year(1),
         "responderRateDefault": scenario.gate.responder_rate,
         "intoleranceDefault": scenario.intolerance_share,
@@ -61,6 +61,7 @@ def main() -> int:
         "indications": [
             {
                 "key": i.key,
+                "applyCR2Eligibility": i.apply_cr2_eligibility,
                 "label": i.label,
                 "setting": i.setting,
                 "incidence": i.incidence,

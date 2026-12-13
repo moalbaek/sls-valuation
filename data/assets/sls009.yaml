@@ -1,7 +1,7 @@
 # SLS009 / tambiciclib (formerly GFH009), SELLAS Life Sciences
 # A selective CDK9 inhibitor, licensed from GenFleet Therapeutics.
 #
-# STUB. The structure is complete and the engine will run it, but the numbers below are
+# STUB. The schedule and gate can be loaded. A TAM also requires indication data. Prices are
 # placeholders marked TODO. Replace them before using any output.
 
 name: SLS009 (tambiciclib)
@@ -9,7 +9,7 @@ name: SLS009 (tambiciclib)
 schedule:
   kind: continuous
   name: SLS009
-  # TODO: the phase 2 dose that read out best was 30 mg twice weekly.
+  # The selected phase 2 intravenous dose was 30 mg twice weekly.
   # 8.67 administrations per month = twice weekly.
   per_month: 8.67
   # TODO: no price exists. CDK9 inhibitors have no approved comparator, so the nearest
@@ -23,17 +23,17 @@ gate:
   kind: prevalence
   marker: ASXL1 mutation
   # SELLAS puts AML ASXL1 mutation frequency at 20%.
-  # Independently supported in direction: Haematologica 2023 (PMID 37916386) found ASXL1
-  # mutation associated with alvocidib sensitivity in 45 high-risk MDS patients,
+  # Separate ex vivo study (PMID 37916386) found ASXL1
+  # mutation associated with alvocidib sensitivity in samples from 45 high-risk MDS patients,
   # p=0.0100 for alvocidib alone and p=0.0037 with azacitidine.
-  # CAVEAT: the proposed CDK9/cyclin-T1 mechanism did not replicate transcriptionally in
+  # CAVEAT: steady-state transcript differences did not establish drug sensitivity in
   # 671 primary AML samples (CDK9 p=0.87, CCNT1 p=0.58, PMAIP1 p=0.56).
   prevalence:
     AML: 0.20
     MDS: 0.20        # TODO: ASXL1 is more common in MDS/CMML than AML; verify
     ALL: 0.02        # TODO: placeholder
 
-intolerance_share: 0.15   # TODO: SLS009 is a cytotoxic-adjacent oral; this may be wrong
+intolerance_share: 0.15   # TODO: SLS009 is an IV combination component; this may be wrong
 
 notes: >
   SLS009 is a fundamentally different commercial shape from GPS. It treats ACTIVE disease
@@ -43,8 +43,14 @@ notes: >
   Do not reuse the GPS indication file. Build data/indications/sls009.yaml separately.
 
 phase2_reported:
+  # ASH 2026 abstract 5155. Single arm after venetoclax failure. ORR = CR + CRi + MLFS.
+  source: https://onlineprogram.hematology.org/paper-details.aspx?pid=682751
+  all_doses: {enrolled: 62, efficacy_evaluable: 59, responses: 20, cr: 3, cri: 9, mlfs: 8, median_os_months: 4.8}
+  # These subgroup rows all refer to 30 mg IV twice weekly with azacitidine/venetoclax.
   monocytic_aml: {orr: 0.54, median_os_months: 5.8}
   tp53_mutated_aml: {orr: 0.57, median_os_months: 8.8}
-  combo_30mg_biw: {orr: 0.40, median_os_months: 8.8}
-  combo_30mg_biw_asxl1: {orr: 0.50}
-  historical_comparator_months: 2.5   # unreferenced in the SELLAS deck
+  combo_30mg_biw: {enrolled: 43, orr: 0.40, median_os_months: 4.8}
+  # Earlier July 2025 cutoff, reported in the Q3 2026 10-Q.
+  combo_30mg_biw_asxl1: {responses: 9, evaluable: 18, orr: 0.50}
+  earlier_source: https://www.sec.gov/Archives/edgar/data/1390478/000139047826000020/sls-20260930.htm
+  historical_comparator_months: 2.4   # post-VEN series cited in abstract 5155, external control

@@ -4,27 +4,25 @@ A reusable addressable-market framework for SELLAS Life Sciences (NASDAQ: **SLS*
 built around galinpepimut-S (GPS) and structured so SLS009 and an rNPV layer can be added
 without rewriting the engine.
 
-**[Open the TAM explorer](tam_explorer.html)** — interactive, recomputes in the browser.
+**[Open the TAM explorer](https://moalbaek.github.io/sls-valuation/)** — interactive, recomputes in the browser.
 
 > [!IMPORTANT]
-> This is a **gross TAM at 100% market share**. It is not a forecast and it is not an
-> rNPV. There is no probability of success, no time discounting, no launch timing and no
-> competitive share assumption anywhere in it. Several funnel fractions are estimates
-> rather than registry data, and the biomarker gate rests on a REGAL responder rate that
-> **has never been published**. Read `confidence` on every row and the per-indication
-> notes before quoting any number from it.
+> This is a **gross addressable market at 100% share** for one year's treatment-setting
+> entries, valued over their modeled courses. One patient may enter several settings.
+> The WT1 gate, future price, treatment duration and market access are assumptions.
+> Development probabilities, launch timing, uptake and discounting would be required for an rNPV.
 
 > [!WARNING]
-> **How this was made, and what that means for you.** The analysis, code and
-> documentation here were written by Claude (Anthropic) in a working session, with me
+> **How this was made, and what that means for you.** The original analysis, code and
+> documentation were written by Claude (Anthropic) in a working session, with me
 > setting the direction, pushing back, and deciding what went in. Treat that as a reason
 > to check it, not a reason to dismiss it, and not a reason to trust it.
 >
 > Two things follow. First, it is built to be checked rather than believed:
 > [DATA_SOURCES.md](docs/DATA_SOURCES.md) lists every input, and `scripts/` rebuilds every
 > number from the committed data with no network access. Second,
-> [CORRECTIONS.md](docs/CORRECTIONS.md) logs twelve material errors found and fixed along
-> the way, one of which moved a single indication by a factor of 56. Five were caught by
+> [CORRECTIONS.md](docs/CORRECTIONS.md) logs the original twelve findings and the subsequent source audit. Along
+> the way, one correction changed an expression ratio by a factor of 56. Five original findings were caught by
 > me rather than by the model. There is no reason to believe that list is finished.
 >
 > **Use at your own risk.** No warranty, express or implied. Nothing here is investment
@@ -50,7 +48,7 @@ it rests on non-public information. Every input is listed in
 This is not investment advice or a recommendation to buy or sell any security.
 
 Written in December 2026 by an amateur investor with no professional background in
-finance or biotech. Figures are current as of the REGAL readout on 18 November 2026.
+finance or biotech. REGAL reported topline results on 17 November 2026. The source audit is dated 13 December 2026.
 
 ## What it computes
 
@@ -65,43 +63,26 @@ incidence (US + EU5)
   -> uncontested TAM
 ```
 
-At the shipped defaults (80% responder rate, $175k year-one price, 15% intolerance
+At the shipped defaults (80% assumed AML expression gate fraction, $175k year-one price, 15% intolerance
 carve-out), across 12 indications in US + EU5:
 
 | | |
 |---|---|
-| Headline TAM | **$23.2B** |
-| After antigen-escape discount | **$17.5B** |
-| Uncontested | **$5.97B** |
-| Open settings only | **$3.94B** |
-| The REGAL setting alone | **$0.75B** |
+| Headline TAM | **$18.60B** |
+| After antigen-escape discount | **$14.08B** |
+| Uncontested | **$5.12B** |
+| Open settings only | **$3.53B** |
+| CR2+ gross, before any reduction for transplant eligibility | **$0.75B** |
 
-The approved indication is the smallest meaningful line in the model. Everything else
-depends on expansion, and half the headline sits in two settings that already have
-entrenched incumbents.
+GPS is investigational. The CR2 line uses the sponsor’s broad CR2 funnel and assumes
+100% meet the transplant restriction by default. At 50% eligibility it is **$373M gross**
+and **$336M after escape**. The $6.36B breast and $2.65B ovarian lines are hypothetical expansions.
 
-## Why the framework is shaped this way
+## What drives the result
 
-Three things make a maintenance-asset TAM easy to get badly wrong, and each one is a
-separate, swappable component here:
-
-**The biomarker gate is derived, not assumed.** REGAL enrolled AML patients without
-selecting on WT1. If a fraction R of them benefit, the WT1 level at which the drug works
-must be the (100−R)th percentile of the AML distribution. Set the gate there and ask what
-share of each other indication clears it. The self-consistency check is that AML's own
-share comes back equal to R, which `tests/test_parity.py` enforces.
-
-**Duration has two regimes.** Hematology maintenance doses until relapse, so median
-relapse-free survival drives it. Adjuvant solid tumors have a large cured fraction, so
-duration is set by a treatment cap instead and the RFS figure barely matters. An
-exponential cannot represent a cured fraction, so `CureFraction` exists alongside
-`Exponential`. Using the wrong one misstates post-transplant revenue per patient by ~90%.
-
-**The cap is economic, not clinical.** The caps on the comparators (abemaciclib 2 years,
-pembrolizumab 17 cycles) exist largely because of cumulative toxicity, and that reason
-does not transfer to GPS, whose own REGAL protocol is uncapped. What replaces toxicity as
-the binding constraint is payer pressure on indefinite therapy in probably-cured patients.
-The explorer has a switch; removing caps everywhere adds $7B.
+- **WT1.** The model applies a chosen TCGA AML percentile to other tumor cohorts. The 80% default is a scenario. REGAL removed the WT1 entry requirement after the first 20 patients, and its OS result does not identify a predictive threshold. [Design paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC11760237/)
+- **Duration and price.** Expected doses reflect a modeled event-free curve and treatment cap. A full initial year contains 14 doses at an assumed $12,500 each in both regions. Removing setting caps gives $25.76B within the ten-year schedule.
+- **Competition.** “Uncontested” retains 100% of post-escape value in open settings and 15% in all others. Discontinuation data in selected comparator populations provide context for that assumption. [Sources and remaining gaps](docs/DATA_SOURCES.md)
 
 ## Layout
 
@@ -122,9 +103,9 @@ tests/                          golden totals, gate self-consistency, engine/UI 
 ## Running it
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt pytest
 python scripts/build_tam.py --asset gps
-python scripts/build_tam.py --asset gps --responder-rate 0.64 --ignore-caps
+python scripts/build_tam.py --asset gps --responder-rate 0.64 --cr2-eligible-share 0.50 --ignore-caps
 python scripts/build_explorer.py
 python -m pytest tests/ -q
 ```
@@ -156,9 +137,10 @@ file.**
 
 ## Status
 
-The REGAL Phase 3 read out on 18 November 2026: median OS 24.0 vs 14.7 months,
-HR 0.59, p=0.035, n=126. The binary has passed, which is why this repository sizes an
-opportunity rather than estimating a probability of success.
+On November 17, 2026 SELLAS reported that REGAL met its primary endpoint in 126 randomized
+patients after 80 deaths. Median OS was 24.0 vs 14.7 months (HR 0.59, two-sided p=0.035).
+SELLAS described preparations for a first-half 2027 BLA submission. Approval and expansion
+remain future events. [SEC-filed announcement](https://www.sec.gov/Archives/edgar/data/1390478/000110465926128825/tm2629947d1_ex99-1.htm)
 
 ## License
 

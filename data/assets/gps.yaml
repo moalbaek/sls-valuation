@@ -6,7 +6,7 @@ name: Galinpepimut-S
 schedule:
   kind: gps
   # Year-one cost anchor. Divided by the 14 year-one doses to get price per dose.
-  # $150-200k is in line with current immuno-oncology maintenance pricing.
+  # Hypothetical price at full scheduled exposure.
   year_one_price: 175000
   horizon_years: 10
 
@@ -14,17 +14,13 @@ gate:
   kind: percentile
   lookup: wt1_gate_lookup.csv
   reference: AML
-  # REGAL did not select on WT1. If a fraction R of enrolled patients benefit, the
-  # working WT1 level is the (100-R)th percentile of the AML distribution.
-  # REGAL has not published a responder or immune-response rate, so this is an
-  # assumption. The phase 2 AML trial's 9/14 (64%) immune response is the nearest anchor.
+  # Scenario fraction of the TCGA AML reference cohort above the expression gate.
+  # REGAL removed the WT1 entry requirement after the first 20 patients.
   responder_rate: 0.80
 
-# Share of an occupied setting that cannot tolerate the incumbent and is therefore
-# uncontested rather than competitive. GPS toxicity is grade 1/2 injection-site
-# reactions; the incumbents it would displace are myelosuppressive or otherwise hard
-# to take. This figure is an estimate, not a sourced discontinuation rate, and is the
-# weakest assumption in the model.
+# No population estimate of CR2 transplant ineligibility is established here.
+cr2_eligible_share: 1.0   # upper bound, varied in the explorer and CLI
+# Hypothetical share available in each partly occupied, occupied or crowded row.
 intolerance_share: 0.15
 
 peptides:
@@ -59,4 +55,5 @@ peptides:
 
 references:
   regal: NCT04229979
-  regal_result: "OS HR 0.59, 24.0 vs 14.7 months, p=0.035, n=126, readout 18 Nov 2026"
+  regal_result: "OS HR 0.59, 24.0 vs 14.7 months, two-sided p=0.035, n=126, announced 17 Nov 2026"
+  topline_source: https://www.sec.gov/Archives/edgar/data/1390478/000110465926128825/tm2629947d1_ex99-1.htm

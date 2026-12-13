@@ -1,18 +1,8 @@
-"""How long a patient stays on therapy, and therefore how much they are worth.
+"""On-treatment probability proxies for survival-weighted dose counting.
 
-Two survival shapes matter, and using the wrong one is the single easiest way to get a
-maintenance TAM badly wrong.
-
-Exponential: constant hazard, everyone eventually relapses. Reasonable for settings where
-the disease reliably comes back, such as AML in second remission.
-
-Cure fraction: a share of patients never relapse and the hazard plateaus. This is the real
-shape after allogeneic transplant and in adjuvant solid tumors, where roughly half the
-population is cured. An exponential fitted to a landmark point understates long-run dosing
-in these settings badly, because it keeps declining while reality flattens.
-
-Both are combined with a treatment cap. The cap is usually an ECONOMIC limit rather than a
-clinical one: nobody reimburses indefinite therapy in patients who are probably cured.
+The exponential model uses a median or event-free landmark. The mixture model
+adds a long-run plateau. Duration caps and the finite schedule horizon are
+scenario assumptions. Both exclude doses at or after their end date.
 """
 from __future__ import annotations
 
@@ -94,4 +84,4 @@ def expected_doses(schedule: Sequence[float], survival: Survival,
                    cap_years: float | None) -> float:
     """Doses actually delivered: each scheduled dose weighted by still being on therapy."""
     horizon = math.inf if cap_years is None else cap_years * 12
-    return sum(survival.at(t) for t in schedule if t <= horizon)
+    return sum(survival.at(t) for t in schedule if t < horizon)
