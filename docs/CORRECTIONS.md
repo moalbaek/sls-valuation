@@ -98,20 +98,36 @@ proportionally more valuable.
 
 ---
 
-## 6. "80% of REGAL patients responded"
+## 6. The two REGAL "80"s
 
-**The error.** Taken at face value from secondary commentary.
+**The error.** An 80% figure was taken at face value from secondary commentary as a REGAL
+efficacy result. This entry then over-corrected, and denied that any 80% response figure
+existed. Both versions were wrong.
 
-**The fix.** The 80 is the **prespecified 80th death**, the event trigger for the final OS
-analysis. It is not a response rate and never was.
+**The fix.** Two separate 80s exist. Neither is a clinical response rate.
+
+- The **80th death** is the prespecified event trigger for the final OS analysis.
+- **80% GPS-specific immune response**, in a blinded analysis of a randomly selected sample
+  of GPS-treated patients, announced at the January 2025 interim analysis, against 64% in
+  the Phase 2 CR2 study.
+
+This entry previously stated that the 80 "is not a response rate and never was." That was
+itself an error, corrected on 27 December 2026 after the interim release was re-read.
+
+The immune-response figure carries no published denominator, assay or selection method
+beyond "randomly selected." At a sample of ten, 8/10 gives a 95% Wilson interval of roughly
+49-94%. The design paper classifies antigen-specific T-cell response as **exploratory**
+(§2.2.3). Immunogenicity is not survival benefit.
 
 Actual REGAL: n=126, median OS **24.0 vs 14.7 months**, HR **0.59**, p=0.035, final readout
 **17 November 2026**.
 
-The 80% figure survives in the model only as a **user-set biomarker gate parameter**
-defaulting to 0.80, at the user's explicit request, and is labeled as an assumption rather
-than a result. Setting it to anything else re-derives the WT1 percentile threshold from the
-TOIL distribution.
+The model's **user-set biomarker gate parameter**, defaulting to 0.80 at the user's explicit
+request, remains an assumption about WT1 expression rather than a result. Reading the
+immune-response rate as a percentile of the AML expression distribution would additionally
+assume that the responders were the highest expressers, which no published analysis
+establishes. Setting the parameter to anything else re-derives the WT1 percentile threshold
+from the TOIL distribution. [Interim announcement](https://www.globenewswire.com/news-release/2025/01/23/3014244/0/en/SELLAS-Life-Sciences-Announces-Positive-Outcome-of-Interim-Analysis-for-its-Pivotal-Phase-3-REGAL-Trial-of-GPS-in-Acute-Myeloid-Leukemia.html) · [SEC exhibit](https://www.sec.gov/Archives/edgar/data/1390478/000110465925005648/tm254291d1_ex99-1.htm) · [Design paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC11760237/)
 
 ---
 
@@ -196,6 +212,10 @@ from re-deriving a number that looked plausible (post-transplant RFS, the REGAL 
 coverage saturation). Two came from unit checks. That ratio is worth remembering when
 reading the current output: it has been wrong repeatedly, in both directions, and there is
 no reason to think this is the last correction.
+
+Entry 6 is the standing illustration. One of those three re-derivations was itself wrong,
+went unchallenged here for a month, and was corrected only when the user pushed back on it
+a second time. A correction log is not evidence that the corrections are right.
 
 ## December 13, 2026 source audit
 
